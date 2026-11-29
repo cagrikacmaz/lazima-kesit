@@ -1,0 +1,12 @@
+---
+import Base from '../layouts/Base.astro';
+import Preloader from '../components/Preloader.astro';
+import CutHero from '../components/CutHero.astro';
+import photo from '../assets/photos/tersane-istanbul-01.png';
+import drawing from '../assets/drawings/tersane-istanbul-01-cizim.png';
+---
+
+<Base lang="tr" page="home" intro>
+  <CutHero lang="tr" photo={photo} drawing={drawing} />
+  <Preloader lang="tr" slot="after" />
+</Base>

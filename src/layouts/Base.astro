@@ -1,0 +1,78 @@
+---
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import archivoLatin from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
+import archivoLatinExt from '@fontsource-variable/archivo/files/archivo-latin-ext-wdth-normal.woff2?url';
+import Header from '../components/Header.astro';
+import CornerTag from '../components/CornerTag.astro';
+import Crosshair from '../components/Crosshair.astro';
+import { t } from '../i18n';
+import { alternate, href } from '../lib/paths';
+import type { Lang } from '../lib/format';
+
+interface Props {
+  lang: Lang;
+  /** RouteKey or `project:slug`, used for the language switch and hreflang */
+  page: string;
+  title?: string;
+  description?: string;
+  /** play the drawing preloader (home only) */
+  intro?: boolean;
+}
+
+const { lang, page, title, description, intro = false } = Astro.props;
+const d = t(lang);
+const other: Lang = lang === 'tr' ? 'en' : 'tr';
+const abs = (p: string) => new URL(p, Astro.site).href;
+---
+
+<!doctype html>
+<html lang={lang} data-intro={intro ? '1' : undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title ? `${title} — Lazima Wood` : d.meta.title}</title>
+    <meta name="description" content={description ?? d.meta.description} />
+    <meta name="theme-color" content="#0d0c0b" />
+    <meta name="color-scheme" content="dark" />
+    <meta property="og:locale" content={d.locale} />
+    <link rel="icon" href={href('/favicon.svg')} type="image/svg+xml" />
+    <link rel="alternate" hreflang={lang} href={abs(alternate(page, lang))} />
+    <link rel="alternate" hreflang={other} href={abs(alternate(page, other))} />
+    <link rel="preload" href={archivoLatin} as="font" type="font/woff2" crossorigin />
+    {lang === 'tr' && <link rel="preload" href={archivoLatinExt} as="font" type="font/woff2" crossorigin />}
+    <script is:inline>
+      (function () {
+        var d = document.documentElement;
+        d.classList.add('js');
+        var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (rm) d.classList.add('rm');
+        if (d.dataset.intro === '1' && !rm) {
+          var seen = false;
+          try {
+            seen = sessionStorage.getItem('kesit:intro') === '1' && location.search.indexOf('intro') < 0;
+          } catch (e) {}
+          if (!seen) d.classList.add('preload');
+        }
+      })();
+    </script>
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#main">{d.a11y.skip}</a>
+    <Header lang={lang} page={page} />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <slot name="after" />
+    <CornerTag text={d.tag} />
+    <Crosshair />
+    <script>
+      import '../scripts/motion';
+    </script>
+  </body>
+</html>

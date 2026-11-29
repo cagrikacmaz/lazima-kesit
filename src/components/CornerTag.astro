@@ -1,0 +1,26 @@
+---
+interface Props {
+  text: string;
+}
+const { text } = Astro.props;
+---
+
+<p class="ctag lbl">{text}</p>
+
+<style>
+  .ctag {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-tag);
+    padding: 7px 10px 6px;
+    background: var(--soot);
+    color: var(--bone-2);
+    border-top: 1px solid var(--hair-2);
+    border-left: 1px solid var(--hair-2);
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    pointer-events: none;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom));
+  }
+</style>

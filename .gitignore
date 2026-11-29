@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.astro/
+.work/
+.tmp/
+shots/
+.claude/
+.env
+*.log
+.DS_Store
+Thumbs.db
+
+# Downloaded originals: only the photos the site uses are tracked.
+# `npm run photos` fetches the full set again.
+src/assets/photos/*.png
+!src/assets/photos/tersane-istanbul-01.png
+src/assets/brand/

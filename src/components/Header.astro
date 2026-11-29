@@ -1,0 +1,326 @@
+---
+import { t } from '../i18n';
+import { alternate, route, type RouteKey } from '../lib/paths';
+import type { Lang } from '../lib/format';
+
+interface Props {
+  lang: Lang;
+  page: string;
+}
+const { lang, page } = Astro.props;
+const d = t(lang);
+const items: { key: RouteKey; label: string }[] = [
+  { key: 'projects', label: d.nav.projects },
+  { key: 'workshop', label: d.nav.workshop },
+  { key: 'quote', label: d.nav.quote },
+];
+const section = page.startsWith('project:') ? 'projects' : page;
+---
+
+<header class="hd" data-header>
+  <a class="hd__mark" href={route('home', lang)} aria-label={d.a11y.home}>
+    <span aria-hidden="true">lazima<span class="hd__dot">.</span></span>
+  </a>
+
+  <nav class="hd__nav" aria-label={d.a11y.nav}>
+    <ul class="hd__list">
+      {
+        items.map((it, i) => (
+          <li>
+            <a
+              class="hd__link"
+              href={route(it.key, lang)}
+              aria-current={section === it.key ? 'page' : undefined}
+            >
+              <span class="hd__no lbl" aria-hidden="true">
+                0{i + 1}
+              </span>
+              <span class="lbl-x">{it.label}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+
+  <ul class="hd__lang" aria-label={d.a11y.langSwitch}>
+    <li>
+      <a
+        class="lbl"
+        href={alternate(page, 'tr')}
+        hreflang="tr"
+        lang="tr"
+        aria-current={lang === 'tr' ? 'true' : undefined}>TR</a
+      >
+    </li>
+    <li>
+      <a
+        class="lbl"
+        href={alternate(page, 'en')}
+        hreflang="en"
+        lang="en"
+        aria-current={lang === 'en' ? 'true' : undefined}>EN</a
+      >
+    </li>
+  </ul>
+
+  <button class="hd__menu lbl-x" type="button" aria-expanded="false" aria-controls="menu" data-menu-toggle>
+    <span data-menu-label>{d.nav.menu}</span>
+    <span class="hd__burger" aria-hidden="true"><i></i><i></i></span>
+  </button>
+</header>
+
+<div class="menu" id="menu" hidden data-menu>
+  <nav aria-label={d.a11y.nav}>
+    <ol class="menu__list">
+      <li>
+        <a class="menu__link" href={route('home', lang)}>
+          <span class="lbl">00</span>
+          <span class="menu__word">lazima.</span>
+        </a>
+      </li>
+      {
+        items.map((it, i) => (
+          <li>
+            <a class="menu__link" href={route(it.key, lang)} aria-current={section === it.key ? 'page' : undefined}>
+              <span class="lbl">0{i + 1}</span>
+              <span class="menu__word">{it.label}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
+  <div class="menu__foot lbl">
+    <span>Kirazlı Sanayi · Yalova</span>
+    <span>
+      <a href={alternate(page, 'tr')} lang="tr" aria-current={lang === 'tr' ? 'true' : undefined}>TR</a>
+      /
+      <a href={alternate(page, 'en')} lang="en" aria-current={lang === 'en' ? 'true' : undefined}>EN</a>
+    </span>
+  </div>
+</div>
+
+<style>
+  .hd {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: var(--z-header);
+    height: var(--band);
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: clamp(16px, 3vw, 56px);
+    padding: 0 calc(var(--frame) + 4px);
+    background: var(--char);
+    border-bottom: 1px solid var(--hair);
+    transition: transform 0.5s var(--ease);
+  }
+  :global(html.hd-hide) .hd {
+    transform: translateY(-101%);
+  }
+
+  .hd__mark {
+    justify-self: start;
+    font-weight: 820;
+    font-stretch: 100%;
+    font-size: clamp(1.375rem, 1.1rem + 0.8vw, 1.75rem);
+    letter-spacing: -0.045em;
+    line-height: 1;
+    padding: 6px 0;
+  }
+  .hd__dot {
+    letter-spacing: 0;
+  }
+
+  .hd__list {
+    display: flex;
+    gap: clamp(20px, 2.6vw, 44px);
+  }
+  .hd__link {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 10px 0;
+    color: var(--bone);
+  }
+  .hd__no {
+    color: var(--bone-3);
+  }
+  .hd__link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 4px;
+    height: 1px;
+    background: var(--laser);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform 0.45s var(--ease);
+  }
+  .hd__link:hover::after,
+  .hd__link[aria-current='page']::after {
+    transform: scaleX(1);
+  }
+  .hd__link[aria-current='page'] .hd__no {
+    color: var(--laser);
+  }
+
+  .hd__lang {
+    display: flex;
+    gap: 2px;
+    border: 1px solid var(--hair-2);
+  }
+  .hd__lang a {
+    display: block;
+    padding: 6px 9px;
+    color: var(--bone-2);
+  }
+  .hd__lang a[aria-current='true'] {
+    background: var(--bone);
+    color: var(--char);
+  }
+  .hd__lang a:not([aria-current]):hover {
+    color: var(--laser);
+  }
+
+  .hd__menu {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 2px;
+  }
+  .hd__burger {
+    display: grid;
+    gap: 5px;
+    width: 22px;
+  }
+  .hd__burger i {
+    display: block;
+    height: 1px;
+    background: var(--bone);
+    transition: transform 0.4s var(--ease);
+  }
+  [aria-expanded='true'] .hd__burger i:first-child {
+    transform: translateY(3px) rotate(45deg);
+  }
+  [aria-expanded='true'] .hd__burger i:last-child {
+    transform: translateY(-3px) rotate(-45deg);
+  }
+
+  @media (max-width: 860px) {
+    .hd {
+      grid-template-columns: 1fr auto;
+    }
+    .hd__nav,
+    .hd__lang {
+      display: none;
+    }
+    .hd__menu {
+      display: inline-flex;
+    }
+  }
+
+  /* Mobile menu: a full sheet */
+  .menu {
+    position: fixed;
+    inset: var(--band) 0 0 0;
+    z-index: calc(var(--z-header) - 1);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 28px calc(var(--frame) + 4px) calc(24px + env(safe-area-inset-bottom));
+    background: var(--char);
+    background-image: linear-gradient(var(--hair) 1px, transparent 1px);
+    background-size: 100% 25%;
+  }
+  .menu[hidden] {
+    display: none;
+  }
+  .menu__list {
+    display: grid;
+    gap: 6px;
+  }
+  .menu__link {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 4px 0;
+  }
+  .menu__link .lbl {
+    color: var(--bone-3);
+    min-width: 2ch;
+  }
+  .menu__link[aria-current='page'] .lbl {
+    color: var(--laser);
+  }
+  .menu__word {
+    font-size: clamp(3rem, 15vw, 5.5rem);
+    font-stretch: var(--w-compressed);
+    font-weight: 640;
+    line-height: 0.95;
+    letter-spacing: -0.01em;
+  }
+  .menu__foot {
+    display: flex;
+    justify-content: space-between;
+    color: var(--bone-2);
+    border-top: 1px solid var(--hair);
+    padding-top: 14px;
+  }
+  .menu__foot a {
+    padding: 8px 4px;
+  }
+  .menu__foot a[aria-current='true'] {
+    color: var(--laser);
+  }
+</style>
+
+<script>
+  const btn = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+  const menu = document.querySelector<HTMLElement>('[data-menu]');
+  const label = document.querySelector<HTMLElement>('[data-menu-label]');
+  if (btn && menu && label) {
+    const open = label.textContent ?? '';
+    const close = document.documentElement.lang === 'tr' ? 'Kapat' : 'Close';
+    const set = (on: boolean) => {
+      btn.setAttribute('aria-expanded', String(on));
+      menu.hidden = !on;
+      label.textContent = on ? close : open;
+      document.documentElement.classList.toggle('menu-open', on);
+      window.dispatchEvent(new CustomEvent(on ? 'kesit:lock' : 'kesit:unlock'));
+      if (on) menu.querySelector<HTMLElement>('a')?.focus();
+    };
+    btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !menu.hidden) {
+        set(false);
+        btn.focus();
+      }
+    });
+    window.matchMedia('(min-width: 861px)').addEventListener('change', (e) => e.matches && set(false));
+  }
+
+  // Hide the header band while reading down, bring it back on the way up.
+  let last = window.scrollY;
+  let ticking = false;
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY;
+        const root = document.documentElement;
+        const hide = y > last && y > window.innerHeight * 0.6 && !root.classList.contains('menu-open');
+        root.classList.toggle('hd-hide', hide);
+        last = y;
+        ticking = false;
+      });
+    },
+    { passive: true },
+  );
+</script>

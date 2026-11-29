@@ -1,0 +1,55 @@
+---
+// Registration marks at the four corners of a sheet. Purely decorative.
+interface Props {
+  inset?: string;
+  size?: number;
+}
+const { inset = '10px', size = 20 } = Astro.props;
+const corners = ['tl', 'tr', 'bl', 'br'];
+---
+
+<div class="reg" aria-hidden="true" style={`--reg-inset:${inset};--reg-size:${size}px`}>
+  {
+    corners.map((c) => (
+      <svg class={`reg__m reg__m--${c}`} viewBox="0 0 20 20" width={size} height={size}>
+        <circle cx="10" cy="10" r="5" />
+        <path d="M10 0v20M0 10h20" />
+      </svg>
+    ))
+  }
+</div>
+
+<style>
+  .reg {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .reg__m {
+    position: absolute;
+    width: var(--reg-size);
+    height: var(--reg-size);
+    fill: none;
+    stroke: var(--bone);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.8;
+  }
+  .reg__m--tl {
+    left: var(--reg-inset);
+    top: calc(var(--reg-inset) + 30px);
+  }
+  .reg__m--tr {
+    right: var(--reg-inset);
+    top: calc(var(--reg-inset) + 30px);
+  }
+  .reg__m--bl {
+    left: var(--reg-inset);
+    bottom: var(--reg-inset);
+  }
+  .reg__m--br {
+    right: var(--reg-inset);
+    bottom: var(--reg-inset);
+  }
+</style>

@@ -1,0 +1,133 @@
+---
+// Drafting cursor: a small crosshair with live X / Y readouts.
+// Mounted only for fine pointers with hover; touch keeps the system behaviour.
+---
+
+<div class="xh" aria-hidden="true" data-xh>
+  <div class="xh__cross"><i class="xh__h"></i><i class="xh__v"></i><i class="xh__box"></i></div>
+  <div class="xh__read lbl"><span data-xh-x>X 0000</span><span data-xh-y>Y 0000</span></div>
+</div>
+
+<style>
+  .xh {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: var(--z-cursor);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s linear;
+    will-change: transform;
+    contain: layout style;
+  }
+  :global(html.xh-on) .xh.is-in {
+    opacity: 1;
+  }
+  .xh__cross {
+    position: absolute;
+    left: -14px;
+    top: -14px;
+    width: 28px;
+    height: 28px;
+    transition: transform 0.35s var(--ease);
+  }
+  .xh__h,
+  .xh__v {
+    position: absolute;
+    background: var(--bone);
+    box-shadow: 0 0 0 1px rgba(13, 12, 11, 0.45);
+  }
+  .xh__h {
+    left: 0;
+    right: 0;
+    top: 13.5px;
+    height: 1px;
+    -webkit-mask: linear-gradient(90deg, #000 0 38%, transparent 38% 62%, #000 62%);
+    mask: linear-gradient(90deg, #000 0 38%, transparent 38% 62%, #000 62%);
+  }
+  .xh__v {
+    top: 0;
+    bottom: 0;
+    left: 13.5px;
+    width: 1px;
+    -webkit-mask: linear-gradient(180deg, #000 0 38%, transparent 38% 62%, #000 62%);
+    mask: linear-gradient(180deg, #000 0 38%, transparent 38% 62%, #000 62%);
+  }
+  .xh__box {
+    position: absolute;
+    left: 11px;
+    top: 11px;
+    width: 6px;
+    height: 6px;
+    border: 1px solid var(--laser);
+    opacity: 0;
+    transition: opacity 0.2s linear;
+  }
+  .xh.is-hot .xh__cross {
+    transform: rotate(45deg) scale(1.35);
+  }
+  .xh.is-hot .xh__h,
+  .xh.is-hot .xh__v {
+    background: var(--laser);
+  }
+  .xh.is-hot .xh__box {
+    opacity: 1;
+  }
+  .xh__read {
+    position: absolute;
+    left: 14px;
+    top: 14px;
+    display: grid;
+    gap: 1px;
+    padding: 3px 5px;
+    font-size: 0.625rem;
+    color: var(--bone);
+    background: rgba(13, 12, 11, 0.78);
+    white-space: nowrap;
+  }
+</style>
+
+<script>
+  const el = document.querySelector<HTMLElement>('[data-xh]');
+  const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+  if (el && fine.matches) {
+    const xEl = el.querySelector<HTMLElement>('[data-xh-x]')!;
+    const yEl = el.querySelector<HTMLElement>('[data-xh-y]')!;
+    const root = document.documentElement;
+    const pad = (n: number) => String(Math.max(0, Math.round(n))).padStart(4, '0');
+    let x = 0;
+    let y = 0;
+    let queued = false;
+
+    const paint = () => {
+      queued = false;
+      el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      xEl.textContent = `X ${pad(x)}`;
+      yEl.textContent = `Y ${pad(y)}`;
+    };
+
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        if (e.pointerType !== 'mouse') return;
+        x = e.clientX;
+        y = e.clientY;
+        if (!root.classList.contains('xh-on')) root.classList.add('xh-on');
+        el.classList.add('is-in');
+        if (!queued) {
+          queued = true;
+          requestAnimationFrame(paint);
+        }
+      },
+      { passive: true },
+    );
+
+    document.addEventListener('pointerover', (e) => {
+      const t = e.target as Element | null;
+      const hot = !!t?.closest('a, button, label, select, summary, [role="tab"], [data-hot]');
+      el.classList.toggle('is-hot', hot);
+    });
+    document.documentElement.addEventListener('pointerleave', () => el.classList.remove('is-in'));
+    window.addEventListener('blur', () => el.classList.remove('is-in'));
+  }
+</script>

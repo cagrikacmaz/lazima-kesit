@@ -1,0 +1,47 @@
+:root {
+  /* Material */
+  --char: #0d0c0b; /* charred black: the sheet */
+  --soot: #1a1816; /* panels */
+  --spruce: #d9c3a0; /* raw spruce: ink on the drawing */
+  --bone: #f2ece2; /* text */
+  --laser: #ff3a20; /* the cut. Only accent. */
+
+  --bone-2: rgba(242, 236, 226, 0.66); /* secondary text, 7.6:1 on char */
+  --bone-3: rgba(242, 236, 226, 0.5); /* tertiary, large/mono only, 4.9:1 */
+  --hair: rgba(242, 236, 226, 0.14);
+  --hair-2: rgba(242, 236, 226, 0.26);
+
+  /* Type */
+  --sans: 'Archivo Variable', 'Archivo', 'Arial Narrow', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --w-compressed: 62%; /* giant numerals */
+  --w-condensed: 74%; /* headlines */
+  --w-normal: 100%;
+  --w-expanded: 125%; /* small labels */
+
+  --fs-label: 0.6875rem; /* 11px */
+  --fs-mono: 0.75rem; /* 12px */
+  --fs-body: clamp(1rem, 0.94rem + 0.28vw, 1.1875rem);
+  --fs-lead: clamp(1.25rem, 1.05rem + 0.9vw, 1.875rem);
+
+  /* Sheet */
+  --frame: clamp(10px, 1.25vw, 20px); /* sheet border */
+  --band: clamp(56px, 4.6vw, 72px); /* top band carrying the header */
+  --gutter: clamp(16px, 2.1vw, 36px);
+  --cols: 12;
+
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --z-cursor: 90;
+  --z-preload: 80;
+  --z-tag: 70;
+  --z-header: 60;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --cols: 4;
+  }
+}
