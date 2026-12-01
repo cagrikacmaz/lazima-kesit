@@ -166,11 +166,18 @@ const sizes = '(min-width: 1024px) min(990px, 70svh), min(990px, 100vw)';
   }
 
   /* Desktop, pinned: the plates stack in one viewport and scroll drives them */
+  /* Pinned: the section drops its side padding so the pinned area is the full width. */
+  :global(.prj.is-pinned) {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  :global(.prj.is-pinned) .sec__head {
+    padding: 0 var(--gutter);
+  }
   :global(.prj.is-pinned) .prj__pin {
     position: relative;
     height: 100vh;
     height: 100svh;
-    margin: 0 calc(-1 * var(--gutter));
     overflow: hidden;
     border-top: 1px solid var(--hair);
   }
