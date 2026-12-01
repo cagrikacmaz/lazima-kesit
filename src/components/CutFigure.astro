@@ -3,6 +3,7 @@
 // on the right, registered in the same square (or given aspect) frame.
 //   mode="scroll"  the page moves the line (project plates)
 //   mode="drag"    the reader drags it; arrow keys through a hidden range input
+//   mode="still"   the photograph alone, in the same frame
 import { Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import RegMarks from './RegMarks.astro';
@@ -19,7 +20,7 @@ interface Props {
   /** the frame's largest css width, so the photo is never shown past its own pixels */
   sizes: string;
   oldSite?: boolean;
-  mode?: 'scroll' | 'drag';
+  mode?: 'scroll' | 'drag' | 'still';
   start?: number;
   eager?: boolean;
   id?: string;
@@ -65,44 +66,65 @@ const rid = id ?? `cut-${Math.random().toString(36).slice(2, 8)}`;
   id={id}
 >
   <div class="cf__stage" data-cf-stage>
-    <div class="cf__layer">
-      <Picture
-        src={drawing}
-        alt={altDrawing}
-        widths={drawWidths}
-        sizes={sizes}
-        formats={['avif']}
-        fallbackFormat="webp"
-        quality={78}
-        loading={eager ? 'eager' : 'lazy'}
-        decoding="async"
-        class="cf__img"
-      />
-    </div>
-    <div class="cf__win" data-cut-win>
-      <div class="cf__inner" data-cut-inner>
-        <Picture
-          src={photo}
-          alt={altPhoto}
-          widths={photoWidths}
-          sizes={sizes}
-          formats={['avif']}
-          fallbackFormat="webp"
-          quality={66}
-          loading={eager ? 'eager' : 'lazy'}
-          decoding="async"
-          class="cf__img"
-        />
-      </div>
-    </div>
-    <div class="cf__line" data-cut-line aria-hidden="true">
-      <div class="cf__axis">
-        <span class="cf__tag cf__tag--l lbl"><span>{L.drawing}</span></span>
-        <span class="cf__tag cf__tag--r lbl"><span>{L.built}</span></span>
-        {mode === 'drag' && <span class="cf__grip" data-cf-grip><i></i><i></i></span>}
-      </div>
-    </div>
-    <RegMarks inset="8px" size={16} />
+    {
+      mode === 'still' ? (
+        <div class="cf__layer">
+          <Picture
+            src={photo}
+            alt={altPhoto}
+            widths={photoWidths}
+            sizes={sizes}
+            formats={['avif']}
+            fallbackFormat="webp"
+            quality={66}
+            loading={eager ? 'eager' : 'lazy'}
+            decoding="async"
+            class="cf__img"
+          />
+        </div>
+      ) : (
+        <>
+          <div class="cf__layer">
+            <Picture
+              src={drawing}
+              alt={altDrawing}
+              widths={drawWidths}
+              sizes={sizes}
+              formats={['avif']}
+              fallbackFormat="webp"
+              quality={78}
+              loading={eager ? 'eager' : 'lazy'}
+              decoding="async"
+              class="cf__img"
+            />
+          </div>
+          <div class="cf__win" data-cut-win>
+            <div class="cf__inner" data-cut-inner>
+              <Picture
+                src={photo}
+                alt={altPhoto}
+                widths={photoWidths}
+                sizes={sizes}
+                formats={['avif']}
+                fallbackFormat="webp"
+                quality={66}
+                loading={eager ? 'eager' : 'lazy'}
+                decoding="async"
+                class="cf__img"
+              />
+            </div>
+          </div>
+          <div class="cf__line" data-cut-line aria-hidden="true">
+            <div class="cf__axis">
+              <span class="cf__tag cf__tag--l lbl"><span>{L.drawing}</span></span>
+              <span class="cf__tag cf__tag--r lbl"><span>{L.built}</span></span>
+              {mode === 'drag' && <span class="cf__grip" data-cf-grip><i></i><i></i></span>}
+            </div>
+          </div>
+          <RegMarks inset="8px" size={16} />
+        </>
+      )
+    }
     {
       mode === 'drag' && (
         <>

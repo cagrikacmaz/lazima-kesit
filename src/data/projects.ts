@@ -175,8 +175,8 @@ export const projects: Project[] = [
     diagram: {
       kind: 'makas',
       caption: {
-        tr: 'Makas kesiti. Açıklık projeden; makasın yüksekliği ve bölme sayısı çizim içindir.',
-        en: 'Truss section. The span is the project figure; height and panel count are for the drawing only.',
+        tr: 'Makas kesiti · 17,65 m açıklık',
+        en: 'Truss section · 17.65 m span',
       },
     },
   },

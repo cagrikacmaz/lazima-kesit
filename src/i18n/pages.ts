@@ -15,12 +15,11 @@ const tr = {
     sheet: 'Pafta',
     data: 'Proje bilgileri',
     galleryTitle: 'Fotoğraflar ve çizimler',
-    galleryLead: 'Her görselde çizgiyi sürükleyin: solunda ölçü çizimi, sağında fotoğraf.',
+    galleryLead: 'İlk görselde çizgiyi sürükleyin: solunda ölçü çizimi, sağında fotoğraf.',
     section: 'Kesit',
     next: 'Sonraki proje',
     all: 'Tüm projeler',
     cta: 'Benzer bir iş için teklif al',
-    note: 'Yalnızca doğrulanmış bilgiler gösterilir; bilinmeyen alanlar boş bırakıldı.',
   },
   workshop: {
     meta: 'Atölye',
@@ -48,10 +47,10 @@ const tr = {
   },
   quote: {
     meta: 'Teklif al',
-    description: 'Üç kısa adımda teklif isteği. Form veri göndermez; özet WhatsApp ya da e-posta ile sizin tarafınızdan iletilir.',
+    description: 'Dört kısa adımda teklif isteği. Talebiniz WhatsApp ya da e-postada hazır açılır.',
     eyebrow: 'Teklif',
     title: 'Teklif al',
-    lead: 'Dört kısa adım. Form hiçbir yere veri göndermez: sonunda özetiniz WhatsApp ya da e-posta uygulamanızda açılır, göndermeyi siz yaparsınız.',
+    lead: "Dört kısa adım. Sonunda talebiniz WhatsApp'ta ya da e-postada hazır açılır, tek dokunuşla gönderirsiniz.",
     steps: ['Yol', 'Proje', 'İletişim', 'Özet'],
     stepOf: 'Adım {n} / {t}',
     pathLegend: 'Kim için teklif istiyorsunuz?',
@@ -76,7 +75,6 @@ const tr = {
     hello: 'Merhaba Lazima Wood, teklif almak istiyorum.',
     subject: 'Teklif isteği',
     noscript: 'Form için JavaScript gerekir. Doğrudan WhatsApp ya da e-posta ile yazabilirsiniz.',
-    privacy: 'Bu sayfa hiçbir veriyi kaydetmez ya da göndermez.',
     paths: {
       mimar: {
         title: 'Mimar ve müteahhit',
@@ -138,12 +136,11 @@ const en: Dict = {
     sheet: 'Sheet',
     data: 'Project data',
     galleryTitle: 'Photographs and drawings',
-    galleryLead: 'Drag the line on each image: survey drawing to its left, photograph to its right.',
+    galleryLead: 'Drag the line on the first image: survey drawing to its left, photograph to its right.',
     section: 'Section',
     next: 'Next project',
     all: 'All projects',
     cta: 'Get a quote for similar work',
-    note: 'Only checked facts are shown; unknown fields are left out.',
   },
   workshop: {
     meta: 'Workshop',
@@ -171,10 +168,10 @@ const en: Dict = {
   },
   quote: {
     meta: 'Get a quote',
-    description: 'Ask for a quote in a few short steps. The form sends nothing; you send the summary by WhatsApp or email.',
+    description: 'Ask for a quote in four short steps. Your request opens ready in WhatsApp or email.',
     eyebrow: 'Quote',
     title: 'Get a quote',
-    lead: 'Four short steps. The form sends nothing anywhere: at the end your summary opens in WhatsApp or your email app, and you send it.',
+    lead: 'Four short steps. At the end your request opens ready in WhatsApp or email, and you send it with one tap.',
     steps: ['Path', 'Project', 'Contact', 'Summary'],
     stepOf: 'Step {n} of {t}',
     pathLegend: 'Who is the quote for?',
@@ -199,7 +196,6 @@ const en: Dict = {
     hello: 'Hello Lazima Wood, I would like a quote.',
     subject: 'Quote request',
     noscript: 'The form needs JavaScript. You can write to us directly by WhatsApp or email.',
-    privacy: 'This page stores and sends no data.',
     paths: {
       mimar: {
         title: 'Architects and contractors',

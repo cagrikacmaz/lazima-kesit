@@ -198,42 +198,48 @@ const yb = T.members.find((m) => m.kind === 'bottom')!.y1 + oy;
     display: none;
   }
 
-  /* Desktop, pinned: the steps run sideways as you scroll down. */
+  /* Desktop, pinned: the whole section holds still under its heading and the
+     steps replace each other in place. Image and text of a step fade together;
+     nothing slides, so no step is ever half on screen. */
   :global(.proc.is-pinned) {
-    padding-left: 0;
-    padding-right: 0;
+    --mh: min(calc(100svh - var(--band) - 290px), 620px);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100svh;
+    padding: calc(var(--band) + 28px) 0 0;
+    overflow: hidden;
   }
   :global(.proc.is-pinned) .sec__head {
+    width: 100%;
+    margin-bottom: 28px;
     padding: 0 var(--gutter);
   }
   :global(.proc.is-pinned) .proc__pin {
     position: relative;
-    height: 100vh;
-    height: 100svh;
-    overflow: hidden;
+    flex: 1;
+    min-height: 0;
   }
   :global(.proc.is-pinned) .proc__track {
-    display: flex;
-    gap: 0;
+    position: relative;
+    display: block;
     height: 100%;
     max-width: none;
     margin: 0;
-    padding: calc(var(--band) + 32px) 0 64px;
-    will-change: transform;
   }
-  /* One step per screen width, centred; neighbours fade out instead of being cut off. */
   :global(.proc.is-pinned) .proc__step {
-    flex: none;
-    width: 100vw;
-    grid-template-columns: auto minmax(280px, 40ch);
+    position: absolute;
+    inset: 0 0 56px;
+    grid-template-columns: var(--mh) minmax(280px, 40ch);
     justify-content: center;
-    height: 100%;
+    align-content: center;
     padding: 0 var(--gutter);
     will-change: opacity;
   }
   :global(.proc.is-pinned) .proc__media {
-    height: min(66svh, 720px);
-    width: auto;
+    width: var(--mh);
+    height: var(--mh);
+    aspect-ratio: auto;
     max-height: none;
   }
   :global(.proc.is-pinned) .proc__bar {
@@ -278,13 +284,12 @@ const yb = T.members.find((m) => m.kind === 'bottom')!.y1 + oy;
 <script>
   import { gsap } from 'gsap';
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { whenSettled } from '../../scripts/motion';
+  import { whenSettled } from '../../scripts/motion';
 
   gsap.registerPlugin(ScrollTrigger);
 
   const sec = document.querySelector<HTMLElement>('[data-proc]');
   if (sec) {
-    const pin = sec.querySelector<HTMLElement>('[data-proc-pin]')!;
     const track = sec.querySelector<HTMLElement>('[data-proc-track]')!;
     const bar = sec.querySelector<HTMLElement>('[data-proc-bar]')!;
     whenSettled(() => {
@@ -293,32 +298,32 @@ import { whenSettled } from '../../scripts/motion';
         sec.classList.add('is-pinned');
         const steps = [...track.children] as HTMLElement[];
         const n = steps.length;
-        const fade = (progress: number) => {
-          const at = progress * (n - 1);
-          steps.forEach((el, i) => {
-            el.style.opacity = String(Math.max(0, Math.min(1, 1 - Math.abs(at - i) * 1.8)));
-          });
-        };
-        fade(0);
+        gsap.set(steps.slice(1), { autoAlpha: 0 });
+
+        // One unit of time per step. In the middle of the unit the old step fades
+        // out, then the new one fades in (image and text together, never two
+        // texts on top of each other); the rest of the unit is a hold.
         const tl = gsap.timeline({ defaults: { ease: 'none' } });
-        tl.to(track, { x: () => -(n - 1) * window.innerWidth, duration: 1 }, 0).to(bar, { scaleX: 1, duration: 1 }, 0);
+        for (let i = 0; i < n - 1; i++) {
+          tl.to(steps[i], { autoAlpha: 0, duration: 0.18, ease: 'power1.in' }, i + 0.32);
+          tl.to(steps[i + 1], { autoAlpha: 1, duration: 0.2, ease: 'power1.out' }, i + 0.5);
+        }
+        tl.to(bar, { scaleX: 1, duration: n - 1 }, 0);
+
         ScrollTrigger.create({
-          trigger: pin,
+          trigger: sec,
           start: 'top top',
-          end: () => `+=${Math.round((n - 1) * window.innerWidth)}`,
+          end: () => `+=${Math.round((n - 1) * window.innerHeight * 0.9)}`,
           pin: true,
           scrub: 0.4,
           animation: tl,
           invalidateOnRefresh: true,
           snap: { snapTo: 1 / (n - 1), duration: { min: 0.2, max: 0.6 }, delay: 0.08, ease: 'power1.inOut' },
-          onRefresh: () => fade(tl.progress()),
         });
-        // The scrubbed timeline lags the scroll a little; fade with it, not with the scroll.
-        tl.eventCallback('onUpdate', () => fade(tl.progress()));
         return () => {
           sec.classList.remove('is-pinned');
-          steps.forEach((el) => (el.style.opacity = ''));
-          gsap.set([track, bar], { clearProps: 'transform' });
+          gsap.set(steps, { clearProps: 'opacity,visibility' });
+          gsap.set(bar, { clearProps: 'transform' });
         };
       });
     });

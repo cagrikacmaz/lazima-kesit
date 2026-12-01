@@ -74,7 +74,6 @@ const arrow = '<svg class="btn__arr" viewBox="0 0 18 10" aria-hidden="true"><pat
             ))
           }
         </dl>
-        <p class="sheet__note lbl">{S.note}</p>
         {
           p.diagram && (
             <figure class="sheet__diagram">
@@ -106,7 +105,7 @@ const arrow = '<svg class="btn__arr" viewBox="0 0 18 10" aria-hidden="true"><pat
                 altDrawing={drawingAlt(g.alt)[lang]}
                 oldSite={g.oldSite}
                 sizes={gallerySizes}
-                mode="drag"
+                mode={i === 0 ? 'drag' : 'still'}
                 start={0.55}
                 id={`fig-${slug}-${i + 1}`}
               >
@@ -158,12 +157,6 @@ const arrow = '<svg class="btn__arr" viewBox="0 0 18 10" aria-hidden="true"><pat
   }
   .sheet__h {
     color: var(--bone-2);
-  }
-  .sheet__note {
-    color: var(--bone-2);
-    text-transform: none;
-    letter-spacing: 0.02em;
-    line-height: 1.5;
   }
   .sheet__diagram {
     display: grid;

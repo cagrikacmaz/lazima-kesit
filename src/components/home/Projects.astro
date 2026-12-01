@@ -185,13 +185,21 @@ const sizes = '(min-width: 1024px) min(990px, 70svh), min(990px, 100vw)';
     position: absolute;
     inset: 0;
   }
+  /* The plates sit on top of each other in one frame. Only the active one is
+     visible; the next fades in over it, so nothing slides out of its box. */
   :global(.prj.is-pinned) .plate {
     position: absolute;
     inset: 0;
     max-width: none;
     padding: calc(var(--band) + 24px) var(--gutter) 32px 220px;
     border-top: 0;
-    will-change: transform;
+    background: none;
+    pointer-events: none;
+  }
+  :global(.prj.is-pinned) .plate :global(.plate__fig),
+  :global(.prj.is-pinned) .plate__info {
+    pointer-events: auto;
+    will-change: opacity;
   }
   :global(.prj.is-pinned) .prj__index {
     display: block;
@@ -318,18 +326,25 @@ const sizes = '(min-width: 1024px) min(990px, 70svh), min(990px, 100vw)';
               c.p = 1;
               paint(i);
             });
-            gsap.set(plates.slice(1), { yPercent: 100 });
+            const figs = plates.map((pl) => pl.querySelector<HTMLElement>('.plate__fig')!);
+            const infos = plates.map((pl) => pl.querySelector<HTMLElement>('.plate__info')!);
+            gsap.set([...figs.slice(1), ...infos.slice(1)], { autoAlpha: 0 });
 
-            // Per plate: the cut crosses from drawing to photo, then the next
-            // plate slides up over it.
+            // Per plate: the cut crosses from drawing to photo. Then the text
+            // fades out, the next frame fades in over this one (same size, same
+            // place) and the next text fades in. Nothing moves out of its box.
             const tl = gsap.timeline({ defaults: { ease: 'none' } });
             const at: number[] = [];
-            plates.forEach((pl, i) => {
+            plates.forEach((_, i) => {
               at.push(tl.duration());
               tl.to(cut[i], { p: 0, duration: 1, onUpdate: () => paint(i) });
               if (i < N - 1) {
-                tl.to(plates[i + 1], { yPercent: 0, duration: 0.55, ease: 'power2.inOut' }, '+=0.2');
-                tl.to(pl, { yPercent: -14, duration: 0.55, ease: 'power2.inOut' }, '<');
+                const t0 = tl.duration() + 0.2;
+                tl.to(infos[i], { autoAlpha: 0, duration: 0.22, ease: 'power1.in' }, t0)
+                  .to(figs[i + 1], { autoAlpha: 1, duration: 0.42, ease: 'power1.inOut' }, t0 + 0.06)
+                  .set(figs[i], { autoAlpha: 0 }, t0 + 0.5)
+                  .fromTo(infos[i + 1], { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.28, ease: 'power2.out' }, t0 + 0.3)
+                  .to({}, { duration: 0.02 }, t0 + 0.58);
               }
             });
             tl.to({}, { duration: 0.25 });
@@ -364,7 +379,7 @@ const sizes = '(min-width: 1024px) min(990px, 70svh), min(990px, 100vw)';
             return () => {
               links.forEach((a) => a.removeEventListener('click', go));
               sec.classList.remove('is-pinned');
-              gsap.set(plates, { clearProps: 'transform' });
+              gsap.set([...figs, ...infos], { clearProps: 'opacity,visibility,transform' });
             };
           }
 
