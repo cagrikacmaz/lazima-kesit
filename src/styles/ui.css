@@ -165,3 +165,22 @@
   padding: 7px 12px 6px;
   letter-spacing: 0.015em;
 }
+
+/* Phones: sections far below the fold are laid out only when they come near.
+   Nothing here is pinned or measured by scroll triggers on phones. */
+@media (max-width: 1023px) {
+  .sys,
+  .proc,
+  .nums,
+  .quote,
+  .ft {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 1400px;
+  }
+}
+@media (max-width: 1023px) {
+  /* Image frames keep their size (aspect ratio) but draw, and fetch, only when near. */
+  .cf__stage {
+    content-visibility: auto;
+  }
+}

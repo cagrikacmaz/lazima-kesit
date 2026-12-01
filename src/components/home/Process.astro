@@ -272,6 +272,7 @@ const yb = T.members.find((m) => m.kind === 'bottom')!.y1 + oy;
 <script>
   import { gsap } from 'gsap';
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { whenSettled } from '../../scripts/motion';
 
   gsap.registerPlugin(ScrollTrigger);
 
@@ -280,38 +281,40 @@ const yb = T.members.find((m) => m.kind === 'bottom')!.y1 + oy;
     const pin = sec.querySelector<HTMLElement>('[data-proc-pin]')!;
     const track = sec.querySelector<HTMLElement>('[data-proc-track]')!;
     const bar = sec.querySelector<HTMLElement>('[data-proc-bar]')!;
-    const mm = gsap.matchMedia();
-    mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
-      sec.classList.add('is-pinned');
-      const steps = [...track.children] as HTMLElement[];
-      const n = steps.length;
-      const fade = (progress: number) => {
-        const at = progress * (n - 1);
-        steps.forEach((el, i) => {
-          el.style.opacity = String(Math.max(0, Math.min(1, 1 - Math.abs(at - i) * 1.8)));
+    whenSettled(() => {
+      const mm = gsap.matchMedia();
+      mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
+        sec.classList.add('is-pinned');
+        const steps = [...track.children] as HTMLElement[];
+        const n = steps.length;
+        const fade = (progress: number) => {
+          const at = progress * (n - 1);
+          steps.forEach((el, i) => {
+            el.style.opacity = String(Math.max(0, Math.min(1, 1 - Math.abs(at - i) * 1.8)));
+          });
+        };
+        fade(0);
+        const tl = gsap.timeline({ defaults: { ease: 'none' } });
+        tl.to(track, { x: () => -(n - 1) * window.innerWidth, duration: 1 }, 0).to(bar, { scaleX: 1, duration: 1 }, 0);
+        ScrollTrigger.create({
+          trigger: pin,
+          start: 'top top',
+          end: () => `+=${Math.round((n - 1) * window.innerWidth)}`,
+          pin: true,
+          scrub: 0.4,
+          animation: tl,
+          invalidateOnRefresh: true,
+          snap: { snapTo: 1 / (n - 1), duration: { min: 0.2, max: 0.6 }, delay: 0.08, ease: 'power1.inOut' },
+          onRefresh: () => fade(tl.progress()),
         });
-      };
-      fade(0);
-      const tl = gsap.timeline({ defaults: { ease: 'none' } });
-      tl.to(track, { x: () => -(n - 1) * window.innerWidth, duration: 1 }, 0).to(bar, { scaleX: 1, duration: 1 }, 0);
-      ScrollTrigger.create({
-        trigger: pin,
-        start: 'top top',
-        end: () => `+=${Math.round((n - 1) * window.innerWidth)}`,
-        pin: true,
-        scrub: 0.4,
-        animation: tl,
-        invalidateOnRefresh: true,
-        snap: { snapTo: 1 / (n - 1), duration: { min: 0.2, max: 0.6 }, delay: 0.08, ease: 'power1.inOut' },
-        onRefresh: () => fade(tl.progress()),
+        // The scrubbed timeline lags the scroll a little; fade with it, not with the scroll.
+        tl.eventCallback('onUpdate', () => fade(tl.progress()));
+        return () => {
+          sec.classList.remove('is-pinned');
+          steps.forEach((el) => (el.style.opacity = ''));
+          gsap.set([track, bar], { clearProps: 'transform' });
+        };
       });
-      // The scrubbed timeline lags the scroll a little; fade with it, not with the scroll.
-      tl.eventCallback('onUpdate', () => fade(tl.progress()));
-      return () => {
-        sec.classList.remove('is-pinned');
-        steps.forEach((el) => (el.style.opacity = ''));
-        gsap.set([track, bar], { clearProps: 'transform' });
-      };
     });
   }
 </script>

@@ -24,18 +24,29 @@ const x1 = W - PAD;
 // Each member is a horizontal line from 0 to its length, placed with
 // translate + rotate. Drawing it means scaling X from 0 to 1: a transform,
 // not a dash offset, and the stroke stays 1 px at any size.
-const members = geo.members.map((m) => {
+// The drawing plays as CSS animations (transform and opacity only), timed here:
+// it starts with the first paint, before any script has loaded.
+const T = { each: 0.028, member: 0.55, nodes: 0.7, nodeEach: 0.012, node: 0.2, ext: 0.25, dl: 0.35, dlDur: 1.15, tick: 0.4 };
+const members = geo.members.map((m, i) => {
   const dx = m.x2 - m.x1;
   const dy = m.y2 - m.y1;
   return {
+    delay: +(0.05 + i * T.each).toFixed(3),
     kind: m.kind,
     len: +Math.hypot(dx, dy).toFixed(2),
     tf: `translate(${m.x1} ${m.y1}) rotate(${((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(3)})`,
   };
 });
+const mid = (geo.nodes.length - 1) / 2;
+const nodes = geo.nodes.map((n, i) => ({ ...n, delay: +(T.nodes + Math.abs(i - mid) * T.nodeEach).toFixed(3) }));
+const drawEnd = Math.max(
+  members.length ? members[members.length - 1].delay + T.member : 0,
+  T.dl + T.dlDur,
+  ...nodes.map((n) => n.delay + T.node),
+);
 ---
 
-<div class="pl" aria-hidden="true" data-preloader>
+<div class="pl" aria-hidden="true" data-preloader data-draw-end={drawEnd.toFixed(3)} data-dl-start={T.dl} data-dl-dur={T.dlDur}>
   <div class="pl__grid"></div>
   <div class="pl__corner pl__corner--tl lbl">Lazima Wood · Yalova</div>
   <div class="pl__corner pl__corner--tr lbl">{d.preload.sheet}</div>
@@ -48,18 +59,18 @@ const members = geo.members.map((m) => {
         {
           members.map((m) => (
             <g transform={m.tf}>
-              <line class={`pl__m pl__m--${m.kind}`} x1="0" y1="0" x2={m.len} y2="0" data-pl-m />
+              <line class={`pl__m pl__m--${m.kind}`} x1="0" y1="0" x2={m.len} y2="0" style={`--d:${m.delay}s`} data-pl-m />
             </g>
           ))
         }
-        {geo.nodes.map((n) => <circle class="pl__n" cx={n.x} cy={n.y} r="4" data-pl-n />)}
+        {nodes.map((n) => <circle class="pl__n" cx={n.x} cy={n.y} r="4" style={`--d:${n.delay}s`} data-pl-n />)}
       </g>
       <g class="pl__dim">
         <line class="pl__ext" x1={x0} y1={yBottom + 12} x2={x0} y2={yDim + 12} data-pl-ext />
         <line class="pl__ext" x1={x1} y1={yBottom + 12} x2={x1} y2={yDim + 12} data-pl-ext />
         <line class="pl__dl" x1={x0} y1={yDim} x2={x1} y2={yDim} data-pl-dl />
-        <line class="pl__tk" x1={x0 - 9} y1={yDim + 9} x2={x0 + 9} y2={yDim - 9} data-pl-tk />
-        <line class="pl__tk" x1={x1 - 9} y1={yDim + 9} x2={x1 + 9} y2={yDim - 9} data-pl-tk />
+        <line class="pl__tk" x1={x0 - 9} y1={yDim + 9} x2={x0 + 9} y2={yDim - 9} style={`--d:${T.tick}s`} data-pl-tk />
+        <line class="pl__tk" x1={x1 - 9} y1={yDim + 9} x2={x1 + 9} y2={yDim - 9} style={`--d:${T.tick + 1}s`} data-pl-tk />
       </g>
     </svg>
     <div class="pl__count" style={`--dim-y:${((yDim / H) * 100).toFixed(2)}%`}>
@@ -194,13 +205,44 @@ const members = geo.members.map((m) => {
     color: var(--bone-2);
   }
 
-  /* Before the script takes over: nothing drawn yet. */
-  :global(html.preload) .pl__svg {
-    visibility: hidden;
+  /* The draw: CSS animations of transform and opacity, from the first paint. */
+  :global(html.preload) .pl__m {
+    transform-box: fill-box;
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    animation: pl-x 0.55s cubic-bezier(0.45, 0.05, 0.55, 0.95) var(--d) forwards;
   }
   :global(html.preload) .pl__n,
   :global(html.preload) .pl__tk {
     opacity: 0;
+    animation: pl-in 0.2s linear var(--d) forwards;
+  }
+  :global(html.preload) .pl__ext {
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    transform: scaleY(0);
+    animation: pl-y 0.3s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.25s forwards;
+  }
+  :global(html.preload) .pl__dl {
+    transform-box: fill-box;
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    animation: pl-x 1.15s cubic-bezier(0.65, 0, 0.35, 1) 0.35s forwards;
+  }
+  @keyframes pl-x {
+    to {
+      transform: scaleX(1);
+    }
+  }
+  @keyframes pl-y {
+    to {
+      transform: scaleY(1);
+    }
+  }
+  @keyframes pl-in {
+    to {
+      opacity: 1;
+    }
   }
 
   @media (max-width: 767px) {
@@ -235,9 +277,7 @@ const members = geo.members.map((m) => {
     const fig = el.querySelector<HTMLElement>('[data-pl-fig]')!;
     const members = el.querySelectorAll<SVGLineElement>('[data-pl-m]');
     const nodes = el.querySelectorAll<SVGCircleElement>('[data-pl-n]');
-    const ext = el.querySelectorAll<SVGLineElement>('[data-pl-ext]');
     const dl = el.querySelector<SVGLineElement>('[data-pl-dl]')!;
-    const tks = el.querySelectorAll<SVGLineElement>('[data-pl-tk]');
     const count = el.querySelector<HTMLElement>('[data-pl-count]')!;
     const to = parseFloat(count.dataset.to ?? '17.65');
     const fmt = new Intl.NumberFormat(html.lang === 'en' ? 'en-GB' : 'tr-TR', {
@@ -254,33 +294,23 @@ const members = geo.members.map((m) => {
     };
     sync();
 
-    const n = { v: 0 };
-    const draw = gsap.timeline({ defaults: { ease: 'power2.inOut' } });
-    draw
-      .set([members, ext, dl], { scaleX: 0, transformOrigin: '0% 50%' })
-      .set(svg, { visibility: 'visible' })
-      .to(members, { scaleX: 1, duration: 0.55, stagger: { each: 0.028 } }, 0.05)
-      .to(nodes, { opacity: 1, duration: 0.2, stagger: { each: 0.012, from: 'center' } }, 0.7)
-      .to(ext, { scaleX: 1, duration: 0.3 }, 0.25)
-      .to(dl, { scaleX: 1, duration: 1.15, ease: 'power3.inOut' }, 0.35)
-      .to(tks, { opacity: 1, duration: 0.15, stagger: 1 }, 0.4)
-      .to(
-        n,
-        {
-          v: to,
-          duration: 1.15,
-          ease: 'power3.inOut',
-          onUpdate: () => {
-            count.textContent = fmt.format(n.v);
-          },
-        },
-        0.35,
-      );
+    // The counter follows the dimension line's own animation, frame by frame.
+    const dlStart = parseFloat(el.dataset.dlStart ?? '0.35') * 1000;
+    const dlDur = parseFloat(el.dataset.dlDur ?? '1.15') * 1000;
+    const drawEnd = parseFloat(el.dataset.drawEnd ?? '2.2') * 1000;
+    const clock = () => Number(dl.getAnimations()[0]?.currentTime ?? performance.now());
+    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    let shown = '';
+    const tick = () => {
+      const k = Math.min(1, Math.max(0, (clock() - dlStart) / dlDur));
+      const text = fmt.format(to * ease(k));
+      if (text !== shown) count.textContent = shown = text;
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    const drawn = new Promise<void>((r) => setTimeout(r, Math.max(0, drawEnd - clock()) + 380));
 
     const out = async () => {
-      const drawn = new Promise((r) => draw.eventCallback('onComplete', r)).then(
-        () => new Promise((r) => setTimeout(r, 380)),
-      );
       await Promise.all([drawn, whenImages(2600)]);
       try {
         sessionStorage.setItem('kesit:intro', '1');

@@ -277,7 +277,7 @@ const sizes = '(min-width: 1024px) min(990px, 70svh), min(990px, 100vw)';
   import { gsap } from 'gsap';
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
   import { paintCut } from '../../scripts/cut';
-  import { lenis } from '../../scripts/motion';
+  import { lenis, whenSettled } from '../../scripts/motion';
 
   gsap.registerPlugin(ScrollTrigger);
 
@@ -294,97 +294,99 @@ const sizes = '(min-width: 1024px) min(990px, 70svh), min(990px, 100vw)';
     const setActive = (i: number) =>
       links.forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current')));
 
-    const mm = gsap.matchMedia();
-    mm.add(
-      {
-        desk: '(min-width: 1024px) and (prefers-reduced-motion: no-preference)',
-        mob: '(max-width: 1023px) and (prefers-reduced-motion: no-preference)',
-        rm: '(prefers-reduced-motion: reduce)',
-      },
-      (ctx) => {
-        const { desk, mob } = ctx.conditions as Record<string, boolean>;
+    whenSettled(() => {
+      const mm = gsap.matchMedia();
+      mm.add(
+        {
+          desk: '(min-width: 1024px) and (prefers-reduced-motion: no-preference)',
+          mob: '(max-width: 1023px) and (prefers-reduced-motion: no-preference)',
+          rm: '(prefers-reduced-motion: reduce)',
+        },
+        (ctx) => {
+          const { desk, mob } = ctx.conditions as Record<string, boolean>;
 
-        if (desk) {
-          sec.classList.add('is-pinned');
-          cut.forEach((c, i) => {
-            c.p = 1;
-            paint(i);
-          });
-          gsap.set(plates.slice(1), { yPercent: 100 });
+          if (desk) {
+            sec.classList.add('is-pinned');
+            cut.forEach((c, i) => {
+              c.p = 1;
+              paint(i);
+            });
+            gsap.set(plates.slice(1), { yPercent: 100 });
 
-          // Per plate: the cut crosses from drawing to photo, then the next
-          // plate slides up over it.
-          const tl = gsap.timeline({ defaults: { ease: 'none' } });
-          const at: number[] = [];
-          plates.forEach((pl, i) => {
-            at.push(tl.duration());
-            tl.to(cut[i], { p: 0, duration: 1, onUpdate: () => paint(i) });
-            if (i < N - 1) {
-              tl.to(plates[i + 1], { yPercent: 0, duration: 0.55, ease: 'power2.inOut' }, '+=0.2');
-              tl.to(pl, { yPercent: -14, duration: 0.55, ease: 'power2.inOut' }, '<');
-            }
-          });
-          tl.to({}, { duration: 0.25 });
+            // Per plate: the cut crosses from drawing to photo, then the next
+            // plate slides up over it.
+            const tl = gsap.timeline({ defaults: { ease: 'none' } });
+            const at: number[] = [];
+            plates.forEach((pl, i) => {
+              at.push(tl.duration());
+              tl.to(cut[i], { p: 0, duration: 1, onUpdate: () => paint(i) });
+              if (i < N - 1) {
+                tl.to(plates[i + 1], { yPercent: 0, duration: 0.55, ease: 'power2.inOut' }, '+=0.2');
+                tl.to(pl, { yPercent: -14, duration: 0.55, ease: 'power2.inOut' }, '<');
+              }
+            });
+            tl.to({}, { duration: 0.25 });
 
-          const st = ScrollTrigger.create({
-            trigger: pin,
-            start: 'top top',
-            end: () => `+=${Math.round(window.innerHeight * N * 1.5)}`,
-            pin: true,
-            scrub: 0.4,
-            animation: tl,
-            invalidateOnRefresh: true,
-            onUpdate: (self) => {
-              const time = self.progress * tl.duration();
-              let a = 0;
-              at.forEach((t0, k) => {
-                if (time >= t0 - 0.3) a = k;
-              });
-              setActive(a);
-            },
-          });
-
-          const go = (e: Event) => {
-            e.preventDefault();
-            const i = Number((e.currentTarget as HTMLElement).dataset.prjGo);
-            const y = st.start + ((at[i] + 0.02) / tl.duration()) * (st.end - st.start);
-            if (lenis) lenis.scrollTo(y, { duration: 1.2 });
-            else window.scrollTo({ top: y, behavior: 'smooth' });
-          };
-          links.forEach((a) => a.addEventListener('click', go));
-
-          return () => {
-            links.forEach((a) => a.removeEventListener('click', go));
-            sec.classList.remove('is-pinned');
-            gsap.set(plates, { clearProps: 'transform' });
-          };
-        }
-
-        if (mob) {
-          // No pinning: each plate's cut is scrubbed as it passes the viewport.
-          stages.forEach((s, i) => {
-            cut[i].p = 1;
-            paint(i);
-            ScrollTrigger.create({
-              trigger: s,
-              start: 'top 78%',
-              end: 'bottom 28%',
-              scrub: true,
+            const st = ScrollTrigger.create({
+              trigger: pin,
+              start: 'top top',
+              end: () => `+=${Math.round(window.innerHeight * N * 1.5)}`,
+              pin: true,
+              scrub: 0.4,
+              animation: tl,
+              invalidateOnRefresh: true,
               onUpdate: (self) => {
-                cut[i].p = 1 - self.progress;
-                paint(i);
+                const time = self.progress * tl.duration();
+                let a = 0;
+                at.forEach((t0, k) => {
+                  if (time >= t0 - 0.3) a = k;
+                });
+                setActive(a);
               },
             });
-          });
-          return;
-        }
 
-        // Reduced motion: still plates, half drawing and half photo.
-        cut.forEach((c, i) => {
-          c.p = 0.5;
-          paint(i);
-        });
-      },
-    );
+            const go = (e: Event) => {
+              e.preventDefault();
+              const i = Number((e.currentTarget as HTMLElement).dataset.prjGo);
+              const y = st.start + ((at[i] + 0.02) / tl.duration()) * (st.end - st.start);
+              if (lenis) lenis.scrollTo(y, { duration: 1.2 });
+              else window.scrollTo({ top: y, behavior: 'smooth' });
+            };
+            links.forEach((a) => a.addEventListener('click', go));
+
+            return () => {
+              links.forEach((a) => a.removeEventListener('click', go));
+              sec.classList.remove('is-pinned');
+              gsap.set(plates, { clearProps: 'transform' });
+            };
+          }
+
+          if (mob) {
+            // No pinning: each plate's cut is scrubbed as it passes the viewport.
+            stages.forEach((s, i) => {
+              cut[i].p = 1;
+              paint(i);
+              ScrollTrigger.create({
+                trigger: s,
+                start: 'top 78%',
+                end: 'bottom 28%',
+                scrub: true,
+                onUpdate: (self) => {
+                  cut[i].p = 1 - self.progress;
+                  paint(i);
+                },
+              });
+            });
+            return;
+          }
+
+          // Reduced motion: still plates, half drawing and half photo.
+          cut.forEach((c, i) => {
+            c.p = 0.5;
+            paint(i);
+          });
+        },
+      );
+    });
   }
 </script>

@@ -26,3 +26,15 @@ window.addEventListener('kesit:unlock', () => {
 });
 
 export { lenis, gsap, ScrollTrigger };
+
+/** Run heavy, below-the-fold setup (pinned sections) once the opening is over:
+ * after the preloader if it plays, otherwise when the browser is idle. */
+export function whenSettled(fn: () => void) {
+  if (html.classList.contains('preload')) {
+    window.addEventListener('kesit:intro-done', () => fn(), { once: true });
+  } else if ('requestIdleCallback' in window) {
+    requestIdleCallback(() => fn(), { timeout: 1200 });
+  } else {
+    setTimeout(fn, 300);
+  }
+}
