@@ -1,0 +1,708 @@
+---
+// Quote request in four short steps. Front end only: nothing is stored or sent.
+// The last step turns the answers into a message the visitor sends themselves,
+// by WhatsApp or by email.
+import Base from '../../layouts/Base.astro';
+import PageHead from '../PageHead.astro';
+import { t } from '../../i18n';
+import { pages, type PathKey } from '../../i18n/pages';
+import type { Lang } from '../../lib/format';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const d = t(lang);
+const Q = pages[lang].quote;
+const keys: PathKey[] = ['mimar', 'yatirimci', 'bireysel'];
+const doors = Object.fromEntries(d.quote.doors.map((x) => [x.key, x]));
+const strings = {
+  stepOf: Q.stepOf,
+  next: Q.next,
+  review: Q.review,
+  back: Q.back,
+  edit: Q.edit,
+  hello: Q.hello,
+  subject: Q.subject,
+  pathLabel: Q.steps[0],
+  name: Q.name,
+  phone: Q.phone,
+  email: Q.email,
+  prefer: Q.prefer,
+  note: Q.note,
+  paths: Object.fromEntries(keys.map((k) => [k, Q.paths[k].title])),
+};
+const arrow = '<svg class="btn__arr" viewBox="0 0 18 10" aria-hidden="true"><path d="M0 5h16M12 1l4 4-4 4"/></svg>';
+---
+
+<Base lang={lang} page="quote" title={Q.meta} description={Q.description}>
+  <PageHead lang={lang} eyebrow={Q.eyebrow} title={Q.title} lead={Q.lead} />
+
+  <section class="qf" data-qf>
+    <script type="application/json" data-qf-strings set:html={JSON.stringify(strings)} />
+
+    <ol class="qf__rail" aria-hidden="true">
+      {
+        Q.steps.map((s, i) => (
+          <li class:list={['qf__rail-item', { 'is-on': i === 0 }]} data-rail={i + 1}>
+            <span class="lbl">0{i + 1}</span>
+            <span>{s}</span>
+          </li>
+        ))
+      }
+    </ol>
+
+    <form class="qf__form" novalidate data-qf-form>
+      <p class="qf__count lbl" data-qf-count aria-live="polite">
+        {Q.stepOf.replace('{n}', '1').replace('{t}', String(Q.steps.length))}
+      </p>
+
+      <!-- 1 · path -->
+      <fieldset class="qf__step" data-step="1">
+        <legend class="qf__legend" tabindex="-1">{Q.pathLegend}</legend>
+        <div class="qf__paths" role="radiogroup" aria-describedby="err-path">
+          {
+            keys.map((k, i) => (
+              <label class="qf__path">
+                <input type="radio" name="path" value={k} required />
+                <span class="qf__path-key lbl" aria-hidden="true">
+                  {['A', 'B', 'C'][i]}
+                </span>
+                <span class="qf__path-title">{Q.paths[k].title}</span>
+                <span class="qf__path-hint">{Q.paths[k].hint}</span>
+                <span class="qf__path-io">
+                  <span>
+                    <b class="lbl">{d.quote.ask}</b> {doors[k].ask}
+                  </span>
+                  <span>
+                    <b class="lbl">{d.quote.send}</b> {doors[k].send}
+                  </span>
+                </span>
+              </label>
+            ))
+          }
+        </div>
+        <p class="qf__err" id="err-path" data-err hidden>{Q.choose}</p>
+      </fieldset>
+
+      <!-- 2 · project: one block of questions per path -->
+      <fieldset class="qf__step" data-step="2" hidden>
+        <legend class="qf__legend" tabindex="-1">
+          {Q.steps[1]}: <span data-path-title></span>
+        </legend>
+        {
+          keys.map((k) => (
+            <div class="qf__qs" data-path-qs={k} hidden>
+              {Q.paths[k].questions.map((q) => {
+                const id = `${k}-${q.id}`;
+                const opt = q.optional ? ` (${Q.optional})` : '';
+                if (q.kind === 'radio' || q.kind === 'check') {
+                  return (
+                    <fieldset class="qf__q" data-q={id} data-kind={q.kind} data-label={q.label} data-required={!q.optional}>
+                      <legend class="qf__label">
+                        {q.label}
+                        {opt}
+                      </legend>
+                      <div class="qf__opts">
+                        {(q.opts ?? []).map((o) => (
+                          <label class="qf__opt">
+                            <input type={q.kind === 'radio' ? 'radio' : 'checkbox'} name={id} value={o} aria-describedby={`err-${id}`} />
+                            <span>{o}</span>
+                          </label>
+                        ))}
+                      </div>
+                      <p class="qf__err" id={`err-${id}`} data-err hidden>
+                        {Q.choose}
+                      </p>
+                    </fieldset>
+                  );
+                }
+                return (
+                  <div class="qf__q" data-q={id} data-kind={q.kind} data-label={q.label} data-required={!q.optional}>
+                    <label class="qf__label" for={id}>
+                      {q.label}
+                      {opt}
+                    </label>
+                    <input
+                      class="qf__input"
+                      id={id}
+                      name={id}
+                      type={q.kind === 'number' ? 'number' : 'text'}
+                      inputmode={q.kind === 'number' ? 'numeric' : undefined}
+                      min={q.kind === 'number' ? '0' : undefined}
+                      autocomplete="off"
+                      aria-describedby={`err-${id}`}
+                    />
+                    <p class="qf__err" id={`err-${id}`} data-err hidden>
+                      {Q.required}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          ))
+        }
+        <div class="qf__q" data-q="note" data-kind="text" data-label={Q.note} data-required="false">
+          <label class="qf__label" for="note">{Q.note} ({Q.optional})</label>
+          <textarea class="qf__input" id="note" name="note" rows="4"></textarea>
+        </div>
+      </fieldset>
+
+      <!-- 3 · contact -->
+      <fieldset class="qf__step" data-step="3" hidden>
+        <legend class="qf__legend" tabindex="-1">{Q.contactLegend}</legend>
+        <div class="qf__q" data-q="name" data-kind="text" data-label={Q.name} data-required="true">
+          <label class="qf__label" for="name">{Q.name}</label>
+          <input class="qf__input" id="name" name="name" type="text" autocomplete="name" aria-describedby="err-name" />
+          <p class="qf__err" id="err-name" data-err hidden>{Q.required}</p>
+        </div>
+        <div class="qf__pair">
+          <div class="qf__q" data-q="phone" data-kind="text" data-label={Q.phone} data-required="false">
+            <label class="qf__label" for="phone">{Q.phone} ({Q.optional})</label>
+            <input class="qf__input" id="phone" name="phone" type="tel" autocomplete="tel" />
+          </div>
+          <div class="qf__q" data-q="email" data-kind="text" data-label={Q.email} data-required="false">
+            <label class="qf__label" for="email">{Q.email} ({Q.optional})</label>
+            <input class="qf__input" id="email" name="email" type="email" autocomplete="email" />
+          </div>
+        </div>
+        <fieldset class="qf__q" data-q="prefer" data-kind="radio" data-label={Q.prefer} data-required="false">
+          <legend class="qf__label">{Q.prefer} ({Q.optional})</legend>
+          <div class="qf__opts">
+            {
+              Q.preferOpts.map((o) => (
+                <label class="qf__opt">
+                  <input type="radio" name="prefer" value={o} />
+                  <span>{o}</span>
+                </label>
+              ))
+            }
+          </div>
+        </fieldset>
+      </fieldset>
+
+      <!-- 4 · summary -->
+      <section class="qf__step qf__sum" data-step="4" hidden aria-labelledby="sum-title">
+        <h2 id="sum-title" class="qf__legend" tabindex="-1">{Q.summaryTitle}</h2>
+        <p class="body qf__sumlead">{Q.summaryLead}</p>
+        <dl class="tblock qf__sumlist" data-qf-sum></dl>
+        <div class="qf__send">
+          <a class="btn" href="https://wa.me/905520138464" data-qf-wa rel="noopener">
+            {Q.sendWhatsApp}
+            <Fragment set:html={arrow} />
+          </a>
+          <a class="btn btn--line" href="mailto:info@lazimawood.com" data-qf-mail>
+            {Q.sendEmail}
+            <Fragment set:html={arrow} />
+          </a>
+        </div>
+        <p class="qf__privacy lbl">{Q.privacy}</p>
+      </section>
+
+      <div class="qf__nav">
+        <button class="btn btn--line" type="button" data-qf-back hidden>{Q.back}</button>
+        <button class="btn" type="submit" data-qf-next>
+          <span data-qf-next-label>{Q.next}</span>
+          <Fragment set:html={arrow} />
+        </button>
+      </div>
+    </form>
+
+    <noscript>
+      <p class="body qf__noscript">
+        {Q.noscript}
+        <a href="https://wa.me/905520138464">WhatsApp</a> · <a href="mailto:info@lazimawood.com">info@lazimawood.com</a>
+      </p>
+    </noscript>
+  </section>
+</Base>
+
+<style>
+  .qf {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 880px);
+    gap: clamp(32px, 5vw, 96px);
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: clamp(48px, 5vw, 80px) var(--gutter) clamp(96px, 10vw, 160px);
+    border-top: 1px solid var(--hair-2);
+  }
+  .qf__rail {
+    align-self: start;
+    position: sticky;
+    top: calc(var(--band) + 32px);
+    display: grid;
+    gap: 2px;
+    border-left: 1px solid var(--hair-2);
+  }
+  .qf__rail-item {
+    display: grid;
+    grid-template-columns: 3ch 1fr;
+    gap: 8px;
+    padding: 10px 0 10px 14px;
+    margin-left: -1px;
+    border-left: 1px solid transparent;
+    color: var(--bone-2);
+  }
+  .qf__rail-item.is-on {
+    color: var(--bone);
+    border-left-color: var(--laser);
+  }
+  .qf__rail-item.is-on .lbl {
+    color: var(--laser);
+  }
+  .qf__rail-item.is-done {
+    color: var(--bone);
+  }
+
+  .qf__form {
+    display: grid;
+    gap: 28px;
+  }
+  .qf__count {
+    color: var(--bone-2);
+  }
+  .qf__step {
+    display: grid;
+    gap: 28px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .qf__step[hidden] {
+    display: none;
+  }
+  .qf__legend {
+    padding: 0;
+    font-size: clamp(2rem, 1.2rem + 2.4vw, 3.5rem);
+    font-weight: 600;
+    font-stretch: var(--w-condensed);
+    line-height: 1;
+    letter-spacing: -0.01em;
+    margin-bottom: 4px;
+  }
+  .qf__legend:focus {
+    outline: none;
+  }
+
+  .qf__paths {
+    display: grid;
+    border-top: 1px solid var(--hair-2);
+  }
+  .qf__path {
+    position: relative;
+    display: grid;
+    grid-template-columns: 28px 3ch minmax(0, 1fr);
+    gap: 6px 16px;
+    align-items: baseline;
+    padding: 24px 20px 24px 4px;
+    border-bottom: 1px solid var(--hair-2);
+    cursor: pointer;
+    transition: background-color 0.25s;
+  }
+  .qf__path:hover {
+    background: var(--soot);
+  }
+  .qf__path:has(input:checked) {
+    background: var(--soot);
+    box-shadow: inset 2px 0 0 var(--laser);
+  }
+  .qf__path input {
+    grid-row: 1;
+    align-self: center;
+  }
+  .qf__path-key {
+    color: var(--bone-3);
+  }
+  .qf__path-title {
+    font-size: clamp(1.5rem, 1rem + 1.4vw, 2.25rem);
+    font-weight: 600;
+    font-stretch: var(--w-condensed);
+    line-height: 1;
+  }
+  .qf__path-hint,
+  .qf__path-io {
+    grid-column: 3;
+    color: var(--bone-2);
+  }
+  .qf__path-io {
+    display: grid;
+    gap: 4px;
+    color: var(--bone);
+  }
+  .qf__path-io b {
+    font-weight: 400;
+    color: var(--bone-2);
+    margin-right: 8px;
+  }
+
+  .qf__qs {
+    display: grid;
+    gap: 28px;
+  }
+  .qf__qs[hidden] {
+    display: none;
+  }
+  .qf__q {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .qf__label {
+    padding: 0;
+    font-size: var(--fs-body);
+    font-weight: 560;
+  }
+  .qf__opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .qf__opt {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+    padding: 0 16px 0 12px;
+    border: 1px solid var(--hair-2);
+    cursor: pointer;
+    transition:
+      border-color 0.2s,
+      background-color 0.2s;
+  }
+  .qf__opt:hover {
+    border-color: var(--bone-2);
+  }
+  .qf__opt:has(input:checked) {
+    border-color: var(--bone);
+    background: var(--soot);
+  }
+  .qf input[type='radio'],
+  .qf input[type='checkbox'] {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    border: 1px solid var(--bone-2);
+    background: var(--char);
+    display: grid;
+    place-items: center;
+  }
+  .qf input[type='radio'] {
+    border-radius: 50%;
+  }
+  .qf input:checked {
+    border-color: var(--laser);
+    background: radial-gradient(circle, var(--laser) 0 4.5px, transparent 5px);
+  }
+  .qf input[type='checkbox']:checked {
+    background: var(--laser);
+    box-shadow: inset 0 0 0 3px var(--char);
+  }
+  .qf input:focus-visible {
+    outline: 2px solid var(--laser);
+    outline-offset: 3px;
+  }
+  .qf__input {
+    width: 100%;
+    max-width: 560px;
+    min-height: 50px;
+    padding: 12px 14px;
+    background: var(--char);
+    color: var(--bone);
+    border: 1px solid var(--hair-2);
+    border-radius: 0;
+    font-size: var(--fs-body);
+    letter-spacing: 0.01em;
+  }
+  textarea.qf__input {
+    max-width: none;
+    resize: vertical;
+  }
+  .qf__input:hover {
+    border-color: var(--bone-2);
+  }
+  .qf__input:focus-visible {
+    outline: 2px solid var(--laser);
+    outline-offset: 0;
+    border-color: var(--laser);
+  }
+  .qf__input[aria-invalid='true'] {
+    border-color: var(--laser);
+  }
+  .qf__pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .qf__err {
+    color: var(--laser);
+    font-size: 1rem;
+  }
+  .qf__err[hidden] {
+    display: none;
+  }
+
+  .qf__sumlead {
+    color: var(--bone-2);
+  }
+  .qf__sumlist :global(.tblock__row) {
+    grid-template-columns: minmax(120px, 34%) minmax(0, 1fr);
+  }
+  .qf__send {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .qf__privacy {
+    color: var(--bone-2);
+    text-transform: none;
+    letter-spacing: 0.02em;
+  }
+
+  .qf__nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 24px;
+    border-top: 1px solid var(--hair);
+  }
+  .qf__nav [data-qf-next] {
+    margin-left: auto;
+  }
+  .qf__nav [hidden] {
+    display: none;
+  }
+  .qf__noscript {
+    grid-column: 2;
+  }
+
+  @media (max-width: 899px) {
+    .qf {
+      grid-template-columns: 1fr;
+      padding-top: 32px;
+    }
+    .qf__rail {
+      position: static;
+      grid-template-columns: repeat(4, auto);
+      justify-content: start;
+      gap: 0 18px;
+      border-left: 0;
+      border-bottom: 1px solid var(--hair-2);
+    }
+    .qf__rail-item {
+      grid-template-columns: auto;
+      padding: 0 0 10px;
+      margin: 0 0 -1px;
+      border-left: 0;
+      border-bottom: 1px solid transparent;
+    }
+    .qf__rail-item span:last-child {
+      display: none;
+    }
+    .qf__rail-item.is-on {
+      border-bottom-color: var(--laser);
+    }
+    .qf__pair {
+      grid-template-columns: 1fr;
+    }
+    .qf__noscript {
+      grid-column: 1;
+    }
+  }
+  @media (max-width: 559px) {
+    .qf {
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+    .qf__path {
+      grid-template-columns: 22px minmax(0, 1fr);
+      padding-right: 8px;
+    }
+    .qf__path-key {
+      display: none;
+    }
+    .qf__path-hint,
+    .qf__path-io {
+      grid-column: 2;
+    }
+    .qf__nav .btn {
+      flex: 1;
+    }
+  }
+</style>
+
+<script>
+  type S = {
+    stepOf: string;
+    next: string;
+    review: string;
+    back: string;
+    edit: string;
+    hello: string;
+    subject: string;
+    pathLabel: string;
+    name: string;
+    phone: string;
+    email: string;
+    prefer: string;
+    note: string;
+    paths: Record<string, string>;
+  };
+  const root = document.querySelector<HTMLElement>('[data-qf]');
+  const form = root?.querySelector<HTMLFormElement>('[data-qf-form]');
+  if (root && form) {
+    const s: S = JSON.parse(root.querySelector('[data-qf-strings]')!.textContent || '{}');
+    const steps = [...form.querySelectorAll<HTMLElement>('[data-step]')];
+    const rail = [...root.querySelectorAll<HTMLElement>('[data-rail]')];
+    const count = form.querySelector<HTMLElement>('[data-qf-count]')!;
+    const back = form.querySelector<HTMLButtonElement>('[data-qf-back]')!;
+    const next = form.querySelector<HTMLButtonElement>('[data-qf-next]')!;
+    const nextLabel = form.querySelector<HTMLElement>('[data-qf-next-label]')!;
+    const total = steps.length;
+    let step = 1;
+
+    const path = () => form.querySelector<HTMLInputElement>('input[name="path"]:checked')?.value ?? '';
+
+    const showPath = () => {
+      const p = path();
+      form.querySelectorAll<HTMLElement>('[data-path-qs]').forEach((b) => (b.hidden = b.dataset.pathQs !== p));
+      const t = form.querySelector<HTMLElement>('[data-path-title]');
+      if (t) t.textContent = s.paths[p] ?? '';
+      if (p) {
+        const u = new URL(location.href);
+        u.searchParams.set('yol', p);
+        history.replaceState(null, '', u);
+      }
+    };
+
+    const show = (n: number, focus = true) => {
+      step = n;
+      steps.forEach((el) => (el.hidden = Number(el.dataset.step) !== n));
+      rail.forEach((r) => {
+        const k = Number(r.dataset.rail);
+        r.classList.toggle('is-on', k === n);
+        r.classList.toggle('is-done', k < n);
+      });
+      count.textContent = s.stepOf.replace('{n}', String(n)).replace('{t}', String(total));
+      back.hidden = n === 1;
+      back.textContent = n === total ? s.edit : s.back;
+      next.hidden = n === total;
+      nextLabel.textContent = n === total - 1 ? s.review : s.next;
+      if (focus) {
+        const h = steps[n - 1].querySelector<HTMLElement>('.qf__legend');
+        h?.focus({ preventScroll: true });
+        const top = root.getBoundingClientRect().top + window.scrollY - 90;
+        if (window.scrollY > top) window.scrollTo({ top, behavior: 'smooth' });
+      }
+    };
+
+    const blocks = (n: number) => {
+      const el = steps[n - 1];
+      if (n === 2) {
+        const p = path();
+        return [...el.querySelectorAll<HTMLElement>(`[data-path-qs="${p}"] [data-q], [data-q="note"]`)];
+      }
+      return [...el.querySelectorAll<HTMLElement>('[data-q]')];
+    };
+
+    const answer = (q: HTMLElement): string => {
+      const kind = q.dataset.kind;
+      if (kind === 'radio' || kind === 'check') {
+        return [...q.querySelectorAll<HTMLInputElement>('input:checked')].map((i) => i.value).join(', ');
+      }
+      return (q.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea')?.value ?? '').trim();
+    };
+
+    const validate = (n: number) => {
+      let first: HTMLElement | null = null;
+      if (n === 1) {
+        const ok = !!path();
+        const err = steps[0].querySelector<HTMLElement>('[data-err]')!;
+        err.hidden = ok;
+        if (!ok) first = steps[0].querySelector('input');
+      } else {
+        blocks(n).forEach((q) => {
+          const need = q.dataset.required === 'true';
+          const ok = !need || answer(q) !== '';
+          const err = q.querySelector<HTMLElement>('[data-err]');
+          if (err) err.hidden = ok;
+          q.querySelectorAll('input, textarea').forEach((i) =>
+            ok ? i.removeAttribute('aria-invalid') : i.setAttribute('aria-invalid', 'true'),
+          );
+          if (!ok && !first) first = q.querySelector('input, textarea');
+        });
+      }
+      (first as HTMLElement | null)?.focus();
+      return !first;
+    };
+
+    const summary = () => {
+      const rows: [string, string][] = [[s.pathLabel, s.paths[path()] ?? '']];
+      [2, 3].forEach((n) =>
+        blocks(n).forEach((q) => {
+          const a = answer(q);
+          if (a) rows.push([q.dataset.label ?? '', a]);
+        }),
+      );
+      const list = form.querySelector<HTMLElement>('[data-qf-sum]')!;
+      list.replaceChildren(
+        ...rows.map(([k, v]) => {
+          const row = document.createElement('div');
+          row.className = 'tblock__row';
+          const dt = document.createElement('dt');
+          dt.className = 'lbl';
+          dt.textContent = k;
+          const dd = document.createElement('dd');
+          dd.textContent = v;
+          row.append(dt, dd);
+          return row;
+        }),
+      );
+      const msg = [s.hello, '', ...rows.map(([k, v]) => `${k}: ${v}`)].join('\n');
+      form.querySelector<HTMLAnchorElement>('[data-qf-wa]')!.href =
+        `https://wa.me/905520138464?text=${encodeURIComponent(msg)}`;
+      form.querySelector<HTMLAnchorElement>('[data-qf-mail]')!.href =
+        `mailto:info@lazimawood.com?subject=${encodeURIComponent(`${s.subject}: ${s.paths[path()] ?? ''}`)}&body=${encodeURIComponent(msg)}`;
+    };
+
+    form.addEventListener('change', (e) => {
+      const t = e.target as HTMLInputElement;
+      if (t.name === 'path') {
+        showPath();
+        steps[0].querySelector<HTMLElement>('[data-err]')!.hidden = true;
+      }
+      const q = t.closest<HTMLElement>('[data-q]');
+      if (q && answer(q)) {
+        const err = q.querySelector<HTMLElement>('[data-err]');
+        if (err) err.hidden = true;
+        q.querySelectorAll('[aria-invalid]').forEach((i) => i.removeAttribute('aria-invalid'));
+      }
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault(); // never sent anywhere
+      if (!validate(step)) return;
+      if (step === total - 1) summary();
+      show(Math.min(total, step + 1));
+    });
+    back.addEventListener('click', () => show(Math.max(1, step - 1)));
+
+    // Coming from a door on the home page: the path is already chosen.
+    const pre = new URLSearchParams(location.search).get('yol');
+    const radio = pre ? form.querySelector<HTMLInputElement>(`input[name="path"][value="${CSS.escape(pre)}"]`) : null;
+    if (radio) {
+      radio.checked = true;
+      showPath();
+      show(2, false);
+    } else {
+      show(1, false);
+    }
+  }
+</script>

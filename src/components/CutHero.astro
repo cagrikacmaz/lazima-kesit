@@ -3,7 +3,7 @@ import { Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import RegMarks from './RegMarks.astro';
 import { t } from '../i18n';
-import { num, SPAN_M, type Lang } from '../lib/format';
+import type { Lang } from '../lib/format';
 
 interface Props {
   lang: Lang;
@@ -14,111 +14,130 @@ interface Props {
 const { lang, photo, drawing } = Astro.props;
 const d = t(lang);
 const START = 0.6;
-const sizes = '(orientation: portrait) 100vh, 100vw';
-// The drawing is rendered at 2x the photo so the ink stays crisp at hero size.
-const photoWidths = [540, 828, 1080];
-const drawWidths = [540, 828, 1080, 1620, 2160];
+// The stage never grows past the photo's own width (1440 px), so the photo is
+// never shown larger than it is. The drawing is rendered at 2x for dense screens.
+const MAX = photo.width;
+const sizes = `(min-width: ${MAX + 40}px) ${MAX}px, 100vw`;
+const photoWidths = [720, 1080, 1440].filter((w) => w <= photo.width);
+const drawWidths = [720, 1080, 1440, 2160, 2880].filter((w) => w <= drawing.width);
 
-// Ruler: a tick per metre, labels every 5 m and at the full span.
-const ticks = Array.from({ length: Math.floor(SPAN_M) + 1 }, (_, m) => ({
-  m,
-  at: (m / SPAN_M) * 100,
-  major: m % 5 === 0,
-}));
-const b = d.hero.block;
+// Sheet border: grid zones 1 to 8 along the top, a minor tick every fifth.
+const ZONES = 8;
+const ticks = Array.from({ length: ZONES * 5 + 1 }, (_, i) => ({ at: (i / (ZONES * 5)) * 100, major: i % 5 === 0 }));
+const zones = Array.from({ length: ZONES }, (_, i) => ({ n: i + 1, at: ((i + 0.5) / ZONES) * 100 }));
+const valuetext = lang === 'tr' ? `${d.hero.percent} {n}` : `{n} ${d.hero.percent}`;
 ---
 
 <section
-  class="cut"
-  data-cut
-  data-cut-auto
-  data-span={SPAN_M}
+  class="hero"
+  data-cut-hero
+  data-xh-zone
   data-start={START}
-  style={`--p0:${START}`}
+  data-valuetext={valuetext}
+  style={`--p0:${START};--max:${MAX}px`}
   aria-labelledby="hero-title"
 >
-  <div class="cut__stage" data-cut-stage>
-    <div class="cut__layer" data-cut-draw>
-      <Picture
-        src={drawing}
-        alt={d.hero.altDrawing}
-        widths={drawWidths}
-        sizes={sizes}
-        formats={['avif']}
-        fallbackFormat="webp"
-        quality={82}
-        loading="eager"
-        fetchpriority="high"
-        decoding="async"
-        class="cut__img"
-      />
-    </div>
-
-    <div class="cut__win" data-cut-win>
-      <div class="cut__inner" data-cut-inner>
+  <div class="hero__sheet">
+    <div class="cut__stage" data-cut-stage>
+      <div class="cut__layer" data-cut-draw>
         <Picture
-          src={photo}
-          alt={d.hero.altPhoto}
-          widths={photoWidths}
+          src={drawing}
+          alt={d.hero.altDrawing}
+          widths={drawWidths}
           sizes={sizes}
           formats={['avif']}
           fallbackFormat="webp"
-          quality={64}
+          quality={80}
           loading="eager"
+          fetchpriority="high"
           decoding="async"
           class="cut__img"
         />
       </div>
-    </div>
 
-    <div class="cut__scrim" aria-hidden="true"></div>
-
-    <div class="cut__ruler" aria-hidden="true">
-      {
-        ticks.map((k) => (
-          <i class:list={['cut__tick', { 'is-major': k.major }]} style={`left:${k.at.toFixed(3)}%`}>
-            {k.major && <b class="lbl">{k.m}</b>}
-          </i>
-        ))
-      }
-      <i class="cut__tick is-major is-end" style="left:100%">
-        <b class="lbl">{num(SPAN_M, lang, 2)} m</b>
-      </i>
-    </div>
-
-    <RegMarks />
-
-    <div class="cut__line" data-cut-line aria-hidden="true">
-      <div class="cut__axis">
-        <span class="cut__tag cut__tag--l lbl"><span>{d.hero.drawing}</span></span>
-        <span class="cut__tag cut__tag--r lbl"><span>{d.hero.built}</span></span>
-        <span class="cut__read lbl" data-cut-read>{num(SPAN_M * START, lang, 2)} m</span>
-        <span class="cut__grip"><i></i><i></i></span>
-        <span class="cut__hint lbl">
-          <span class="cut__hint-p">{d.hero.hintPointer}</span>
-          <span class="cut__hint-t">{d.hero.hintTouch}</span>
-        </span>
+      <div class="cut__win" data-cut-win>
+        <div class="cut__inner" data-cut-inner>
+          <!-- The photo is only seen once the line moves, so it loads after the
+               drawing has painted; without script it is there from the start. -->
+          <template data-cut-photo>
+            <Picture
+              src={photo}
+              alt={d.hero.altPhoto}
+              widths={photoWidths}
+              sizes={sizes}
+              formats={['avif']}
+              fallbackFormat="webp"
+              quality={64}
+              loading="eager"
+              decoding="async"
+              class="cut__img"
+            />
+          </template>
+          <noscript>
+            <Picture
+              src={photo}
+              alt={d.hero.altPhoto}
+              widths={photoWidths}
+              sizes={sizes}
+              formats={['avif']}
+              fallbackFormat="webp"
+              quality={64}
+              loading="eager"
+              decoding="async"
+              class="cut__img"
+            />
+          </noscript>
+        </div>
       </div>
+
+      <div class="cut__ruler" aria-hidden="true">
+        {ticks.map((k) => <i class:list={['cut__tick', { 'is-major': k.major }]} style={`left:${k.at.toFixed(3)}%`} />)}
+        {zones.map((z) => <b class="cut__zone lbl" style={`left:${z.at.toFixed(3)}%`}>{z.n}</b>)}
+      </div>
+
+      <RegMarks />
+
+      <div class="cut__line" data-cut-line>
+        <div class="cut__axis">
+          <span class="cut__tag cut__tag--l lbl" aria-hidden="true"><span>{d.hero.drawing}</span></span>
+          <span class="cut__tag cut__tag--r lbl" aria-hidden="true"><span>{d.hero.built}</span></span>
+          <button class="cut__state lbl" type="button" aria-pressed="false" data-cut-lock>
+            <span class="vh">{d.hero.lockButton}: </span>
+            <i aria-hidden="true"></i>
+            <span class="cut__state-free">{d.hero.free}</span>
+            <span class="cut__state-locked">{d.hero.locked}</span>
+          </button>
+          <span class="cut__grip" data-cut-grip aria-hidden="true"><i></i><i></i></span>
+          <span class="cut__hint lbl" aria-hidden="true">
+            <span class="h-pf">{d.hero.hint.pointerFree}</span>
+            <span class="h-pl">{d.hero.hint.pointerLocked}</span>
+            <span class="h-tf">{d.hero.hint.touchFree}</span>
+            <span class="h-tl">{d.hero.hint.touchLocked}</span>
+          </span>
+        </div>
+      </div>
+
+      <label class="vh" for="cut-range">{d.hero.range}</label>
+      <input
+        id="cut-range"
+        class="cut__range vh"
+        type="range"
+        min="0"
+        max="1000"
+        step="10"
+        value={START * 1000}
+        data-cut-range
+      />
     </div>
+  </div>
 
-    <label class="vh" for="cut-range">{d.hero.range}</label>
-    <input
-      id="cut-range"
-      class="cut__range vh"
-      type="range"
-      min="0"
-      max="1000"
-      step="10"
-      value={START * 1000}
-      data-cut-range
-    />
-
-    <div class="cut__copy">
-      <p class="cut__kicker lbl-x">{d.hero.kicker}</p>
-      <h1 id="hero-title" class="cut__title">
+  <div class="hero__band">
+    <div class="hero__copy">
+      <p class="hero__kicker lbl-x">{d.hero.kicker}</p>
+      <h1 id="hero-title" class="hero__title">
         {
           d.hero.lines.map((l) => (
-            <span class="cut__ln">
+            <span class="hero__ln">
               <span>{l}</span>
             </span>
           ))
@@ -126,43 +145,62 @@ const b = d.hero.block;
       </h1>
     </div>
 
-    <dl class="cut__block">
-      <div class="cut__block-mark">
+    <div class="tblock hero__block">
+      <div class="tblock__mark">
         <span>lazima<span>.</span></span>
         <span class="lbl">Kirazlı Sanayi · Yalova</span>
       </div>
+<dl>
       {
-        [b.project, b.system, b.span, b.date, b.sheet].map(([k, v]) => (
-          <div class="cut__row">
+        d.hero.block.map(([k, v]) => (
+          <div class="tblock__row">
             <dt class="lbl">{k}</dt>
             <dd>{v}</dd>
           </div>
         ))
       }
     </dl>
+</div>
   </div>
 </section>
 
 <style>
-  .cut {
+  .hero {
     position: relative;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
     height: 100vh;
     height: 100svh;
-    min-height: 560px;
-    padding: var(--band) var(--frame) var(--frame);
+    min-height: 600px;
+    padding-top: var(--band);
     background: var(--char);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .hero__sheet {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    min-height: 0;
+    padding: var(--frame) var(--frame) 0;
+    /* Past the photo's width the sheet carries on as a plain drafting grid. */
+    background-image:
+      linear-gradient(var(--hair) 1px, transparent 1px), linear-gradient(90deg, var(--hair) 1px, transparent 1px);
+    background-size: 48px 48px;
+    background-position: center top;
   }
 
   .cut__stage {
     position: relative;
+    width: 100%;
+    max-width: var(--max);
     height: 100%;
     overflow: hidden;
     isolation: isolate;
     touch-action: pan-y;
-    user-select: none;
-    -webkit-user-select: none;
     background: var(--char);
-    outline: 1px solid var(--hair);
+    outline: 1px solid var(--hair-2);
   }
 
   .cut__layer,
@@ -172,7 +210,6 @@ const b = d.hero.block;
     position: absolute;
     inset: 0;
   }
-
   .cut__win {
     overflow: hidden;
     transform: translate3d(calc(var(--p0) * 100%), 0, 0);
@@ -189,7 +226,7 @@ const b = d.hero.block;
     transform: translate3d(calc(var(--p0) * 100%), 0, 0);
     will-change: transform;
   }
-  :global(html.js:not(.rm)) .cut {
+  :global(html.js:not(.rm)) .hero {
     --p0: 1;
   }
 
@@ -198,36 +235,22 @@ const b = d.hero.block;
     position: absolute;
     inset: 0;
   }
-  .cut :global(.cut__img) {
+  .hero :global(.cut__img) {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 50% 42%;
+    object-position: 50% 70%;
     pointer-events: none;
     -webkit-user-drag: none;
   }
 
-  .cut__scrim {
-    position: absolute;
-    inset: auto 0 0 0;
-    height: 62%;
-    z-index: 2;
-    pointer-events: none;
-    background: linear-gradient(
-      to top,
-      rgba(13, 12, 11, 0.9) 0%,
-      rgba(13, 12, 11, 0.62) 34%,
-      rgba(13, 12, 11, 0) 100%
-    );
-  }
-
-  /* Ruler along the top edge of the stage: 0 to 17,65 m */
+  /* Sheet border with grid zones */
   .cut__ruler {
     position: absolute;
     inset: 0 0 auto 0;
-    height: 28px;
+    height: 26px;
     z-index: 3;
     pointer-events: none;
     background: var(--char);
@@ -237,37 +260,26 @@ const b = d.hero.block;
     position: absolute;
     top: 0;
     width: 1px;
-    height: 7px;
-    background: var(--bone-2);
-    font-style: normal;
+    height: 6px;
+    background: var(--bone-3);
   }
   .cut__tick.is-major {
-    height: 13px;
-    background: var(--bone);
-  }
-  .cut__tick b {
-    position: absolute;
-    top: 13px;
-    left: 4px;
-    font-weight: 400;
-    font-size: 0.625rem;
-    color: var(--bone-2);
-    white-space: nowrap;
-    text-transform: none;
+    height: 26px;
+    background: var(--hair-2);
   }
   .cut__tick:first-child {
-    left: 0 !important;
+    display: none;
   }
-  .cut__tick.is-end {
-    left: auto !important;
-    right: 0;
-  }
-  .cut__tick.is-end b {
-    left: auto;
-    right: 4px;
+  .cut__zone {
+    position: absolute;
+    top: 7px;
+    transform: translateX(-50%);
+    font-weight: 400;
+    font-size: 0.6875rem;
+    color: var(--bone-2);
   }
 
-  /* The cut line */
+  /* The line */
   .cut__axis {
     position: absolute;
     top: 0;
@@ -279,7 +291,7 @@ const b = d.hero.block;
   }
   .cut__tag {
     position: absolute;
-    top: clamp(44px, 7.5vh, 76px);
+    top: 44px;
     display: flex;
     align-items: center;
     color: var(--bone);
@@ -304,31 +316,54 @@ const b = d.hero.block;
   .cut__tag--r {
     left: 100%;
   }
-  .cut.is-lo .cut__tag--l,
-  .cut.is-hi .cut__tag--r {
+  .cut__stage:global(.is-lo) .cut__tag--l,
+  .cut__stage:global(.is-hi) .cut__tag--r {
     opacity: 0;
   }
 
-  .cut__read {
+  /* State chip: SERBEST / KİLİTLİ. A real button for keyboards and screen readers. */
+  .cut__state {
     position: absolute;
-    top: calc(clamp(44px, 7.5vh, 76px) + 30px);
+    top: 76px;
     left: 0;
-    padding: 4px 7px 3px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 26px;
+    padding: 4px 9px 3px 8px;
     background: var(--laser);
     color: var(--char);
     font-weight: 500;
-    text-transform: none;
     white-space: nowrap;
+    pointer-events: auto;
     transform: translateX(-50%);
-    min-width: 8ch;
-    text-align: center;
     transition: transform 0.35s var(--ease);
   }
-  /* Keep the readout on the sheet near either edge */
-  .cut.is-lo .cut__read {
+  .cut__state i {
+    width: 8px;
+    height: 8px;
+    border: 1.5px solid var(--char);
+  }
+  .cut__state-locked {
+    display: none;
+  }
+  :global(.is-locked) .cut__state i {
+    background: var(--char);
+  }
+  :global(.is-locked) .cut__state-free {
+    display: none;
+  }
+  :global(.is-locked) .cut__state-locked {
+    display: inline;
+  }
+  .cut__state:focus-visible {
+    outline: 2px solid var(--bone);
+    outline-offset: 3px;
+  }
+  .cut__stage:global(.is-lo) .cut__state {
     transform: translateX(0);
   }
-  .cut.is-hi .cut__read {
+  .cut__stage:global(.is-hi) .cut__state {
     transform: translateX(-100%);
   }
 
@@ -336,16 +371,24 @@ const b = d.hero.block;
     position: absolute;
     top: 50%;
     left: 0;
-    width: 30px;
-    height: 30px;
-    margin: -15px 0 0 -15px;
+    width: 32px;
+    height: 32px;
+    margin: -16px 0 0 -16px;
     border: 1px solid var(--laser);
     background: var(--char);
     display: grid;
     place-items: center;
     grid-template-columns: 1fr 1fr;
-    padding: 0 6px;
+    padding: 0 7px;
+    pointer-events: auto;
+    cursor: ew-resize;
+    touch-action: none;
     transition: transform 0.35s var(--ease);
+  }
+  .cut__grip::before {
+    content: '';
+    position: absolute;
+    inset: -10px;
   }
   .cut__grip i {
     width: 0;
@@ -361,178 +404,179 @@ const b = d.hero.block;
     border-left: 5px solid var(--bone);
     justify-self: end;
   }
-  .cut.is-dragging .cut__grip {
+  :global(.is-locked) .cut__grip {
+    background: var(--laser);
+  }
+  :global(.is-locked) .cut__grip i:first-child {
+    border-right-color: var(--char);
+  }
+  :global(.is-locked) .cut__grip i:last-child {
+    border-left-color: var(--char);
+  }
+  :global(.is-dragging) .cut__grip {
     transform: scale(1.18);
   }
-  .cut.is-focus .cut__grip {
+  :global(.is-focus) .cut__grip {
     outline: 2px solid var(--bone);
     outline-offset: 4px;
   }
 
+  /* Hint under the handle, in plain words */
   .cut__hint {
     position: absolute;
-    top: calc(50% + 26px);
+    top: calc(50% + 30px);
     left: 0;
     transform: translateX(-50%);
-    padding: 4px 7px 3px;
+    padding: 5px 8px 4px;
     background: var(--char);
     color: var(--bone);
+    border: 1px solid var(--hair-2);
     white-space: nowrap;
     opacity: 0;
     transition: opacity 0.4s linear;
   }
-  .cut.is-ready:not(.is-touched) .cut__hint {
+  :global(.hero.is-ready) .cut__hint {
     opacity: 1;
   }
-  .cut__hint-t {
+  .cut__stage:global(.is-lo) .cut__hint {
+    transform: translateX(-12px);
+  }
+  .cut__stage:global(.is-hi) .cut__hint {
+    transform: translateX(calc(-100% + 12px));
+  }
+  .h-pl,
+  .h-tf,
+  .h-tl {
     display: none;
   }
+  :global(.is-locked) .h-pf {
+    display: none;
+  }
+  :global(.is-locked) .h-pl {
+    display: inline;
+  }
   @media (hover: none), (pointer: coarse) {
-    .cut__hint-p {
+    .h-pf,
+    .h-pl {
+      display: none !important;
+    }
+    .h-tf {
+      display: inline;
+    }
+    :global(.is-locked) .h-tf {
       display: none;
     }
-    .cut__hint-t {
+    :global(.is-locked) .h-tl {
       display: inline;
     }
   }
 
-  /* Copy */
-  .cut__copy {
-    position: absolute;
-    left: var(--gutter);
-    right: var(--gutter);
-    bottom: calc(var(--gutter) * 0.9);
-    z-index: 3;
-    pointer-events: none;
+  /* Headline band: solid, below the image, nothing behind the words */
+  .hero__band {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: var(--gutter);
+    width: 100%;
+    max-width: calc(var(--max) + 2 * var(--frame));
+    min-height: 30svh;
+    margin: 0 auto;
+    padding: clamp(18px, 2.4vh, 32px) var(--frame) clamp(18px, 3vh, 34px);
+    background: var(--char);
   }
-  .cut__kicker {
-    margin-bottom: clamp(14px, 1.6vw, 24px);
-    color: var(--bone);
+  .hero__kicker {
     display: flex;
     align-items: center;
     gap: 12px;
+    margin-bottom: clamp(12px, 2vh, 22px);
+    color: var(--bone-2);
   }
-  .cut__kicker::before {
+  .hero__kicker::before {
     content: '';
     width: 28px;
     height: 1px;
-    background: var(--bone);
+    background: var(--laser);
   }
-  .cut__title {
-    font-size: clamp(3.4rem, 8.6vw, 10.5rem);
+  .hero__title {
+    font-size: clamp(2.6rem, min(7vw, 7.6svh), 7rem);
     font-weight: 620;
     font-stretch: var(--w-condensed);
-    line-height: 0.88;
-    letter-spacing: -0.022em;
+    line-height: 0.9;
+    letter-spacing: -0.02em;
     color: var(--bone);
-    max-width: 11.5em;
   }
-  .cut__ln {
+  .hero__ln {
     display: block;
     overflow: hidden;
     padding-bottom: 0.06em;
     margin-bottom: -0.06em;
   }
-  .cut__ln > span {
+  .hero__ln > span {
     display: inline-block;
-    will-change: transform;
   }
-  :global(html.js:not(.rm)) .cut__ln > span {
+  /* Only while the preloader hands over: the words rise once, then stay. */
+  :global(html.preload) .hero__ln > span {
     transform: translate3d(0, 105%, 0);
   }
 
-  /* Title block */
-  .cut__block {
-    position: absolute;
-    right: var(--gutter);
-    bottom: calc(var(--gutter) + 28px);
-    z-index: 3;
-    width: 300px;
-    background: var(--char);
-    border: 1px solid var(--hair-2);
-    font-size: 0.8125rem;
-    line-height: 1.25;
-  }
-  .cut__block-mark {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    padding: 10px 12px 9px;
-    border-bottom: 1px solid var(--hair-2);
-    font-weight: 800;
-    letter-spacing: -0.04em;
-    font-size: 1.125rem;
-  }
-  .cut__block-mark .lbl {
-    font-size: 0.625rem;
-    color: var(--bone-2);
-    letter-spacing: 0.06em;
-  }
-  .cut__row {
-    display: grid;
-    grid-template-columns: 78px 1fr;
-    border-bottom: 1px solid var(--hair);
-  }
-  .cut__row:last-child {
-    border-bottom: 0;
-  }
-  .cut__row dt {
-    padding: 7px 0 6px 12px;
-    color: var(--bone-2);
-    font-size: 0.625rem;
-    border-right: 1px solid var(--hair);
-  }
-  .cut__row dd {
-    padding: 6px 12px 5px;
+  .hero__block {
+    width: 320px;
+    margin-bottom: 4px;
   }
 
-  @media (max-width: 1099px) {
-    .cut__block {
+  @media (max-width: 1023px) {
+    .hero__block {
       display: none;
     }
   }
 
   @media (max-width: 767px) {
-    .cut__title {
-      font-size: clamp(3rem, 15.2vw, 4.6rem);
-      line-height: 0.9;
+    .hero {
+      min-height: 560px;
     }
-    .cut__kicker {
+    .hero__sheet {
+      background: none;
+      padding: 8px 8px 0;
+    }
+    .hero__band {
+      min-height: 0;
+      padding: 18px 16px 22px;
+    }
+    .hero__title {
+      font-size: clamp(2.5rem, 12.4vw, 3.6rem);
+      line-height: 0.92;
+    }
+    .hero__kicker {
       font-size: 0.625rem;
       letter-spacing: 0.07em;
+      margin-bottom: 12px;
     }
-    .cut__kicker::before {
+    .hero__kicker::before {
+      width: 16px;
+    }
+    .hero :global(.reg__m--bl),
+    .hero :global(.reg__m--br) {
       display: none;
-    }
-    .cut__tick:nth-child(16) b {
-      display: none;
-    }
-    .cut :global(.reg__m--bl),
-    .cut :global(.reg__m--br) {
-      display: none;
-    }
-    .cut__scrim {
-      height: 70%;
     }
     .cut__tick:not(.is-major) {
-      height: 5px;
+      height: 4px;
+    }
+    .cut__tag {
+      top: 40px;
+    }
+    .cut__state {
+      top: 70px;
     }
     .cut__grip {
-      width: 40px;
-      height: 40px;
-      margin: -20px 0 0 -20px;
-      padding: 0 9px;
+      width: 44px;
+      height: 44px;
+      margin: -22px 0 0 -22px;
+      padding: 0 11px;
     }
-    .cut__grip::before {
-      content: '';
-      position: absolute;
-      inset: -12px;
-    }
-  }
-
-  @media (orientation: portrait) {
-    .cut :global(.cut__img) {
-      object-position: 50% 50%;
+    .cut__hint {
+      top: calc(50% + 34px);
     }
   }
 </style>
@@ -541,21 +585,40 @@ const b = d.hero.block;
   import { mountCut } from '../scripts/cut';
   import { gsap } from 'gsap';
 
-  const root = document.querySelector<HTMLElement>('[data-cut-auto]');
+  const root = document.querySelector<HTMLElement>('[data-cut-hero]');
   if (root) {
     const cut = mountCut(root);
     const html = document.documentElement;
-    const lines = root.querySelectorAll<HTMLElement>('.cut__ln > span');
+    const lines = root.querySelectorAll<HTMLElement>('.hero__ln > span');
     const draw = root.querySelector<HTMLElement>('[data-cut-draw]');
+
+    // Bring in the photo once the drawing is on screen. During the opening the
+    // photo is hidden behind the line for a while yet, so it can wait a moment.
+    const tpl = root.querySelector<HTMLTemplateElement>('[data-cut-photo]');
+    const drawImg = draw?.querySelector('img');
+    if (tpl) {
+      const put = () => tpl.replaceWith(tpl.content.cloneNode(true));
+      const later = () => (html.classList.contains('preload') ? setTimeout(put, 700) : put());
+      if (!drawImg || drawImg.complete) requestAnimationFrame(later);
+      else {
+        drawImg.addEventListener('load', later, { once: true });
+        drawImg.addEventListener('error', put, { once: true });
+      }
+    }
 
     const enter = () => {
       if (html.classList.contains('rm')) {
-        gsap.set(lines, { yPercent: 0, y: 0 });
         cut?.sweep();
         return;
       }
-      gsap.fromTo(draw, { scale: 1.06 }, { scale: 1, duration: 2.2, ease: 'expo.out', clearProps: 'transform' });
-      gsap.to(lines, { y: 0, duration: 1.3, ease: 'expo.out', stagger: 0.09, delay: 0.55 });
+      gsap.fromTo(draw, { scale: 1.05 }, { scale: 1, duration: 2.2, ease: 'expo.out', clearProps: 'transform' });
+      if (html.classList.contains('preload')) {
+        gsap.fromTo(
+          lines,
+          { yPercent: 105 },
+          { yPercent: 0, duration: 1.1, ease: 'expo.out', stagger: 0.08, delay: 0.35, clearProps: 'transform' },
+        );
+      }
       cut?.sweep();
     };
 

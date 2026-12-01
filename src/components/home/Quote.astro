@@ -1,0 +1,212 @@
+---
+import { t } from '../../i18n';
+import { route } from '../../lib/paths';
+import type { Lang } from '../../lib/format';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const d = t(lang);
+const Q = d.quote;
+const letters = ['A', 'B', 'C'];
+const quoteBase = route('quote', lang);
+---
+
+<section class="sec quote" id={d.ids.quote} aria-labelledby="quote-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <div>
+        <p class="eyebrow lbl-x"><span class="lbl">06</span>{Q.eyebrow}</p>
+        <h2 id="quote-title" class="h2">{Q.title}</h2>
+      </div>
+      <p class="lead">{Q.lead}</p>
+    </div>
+
+    <ol class="doors">
+      {
+        Q.doors.map((door, i) => (
+          <li>
+            <a class="door" href={`${quoteBase}?yol=${door.key}`}>
+              <span class="door__key lbl" aria-hidden="true">
+                {letters[i]}
+              </span>
+              <span class="door__title">{door.title}</span>
+              <span class="door__io">
+                <span class="door__row">
+                  <span class="lbl">{Q.ask}</span>
+                  <span>{door.ask}</span>
+                </span>
+                <span class="door__row">
+                  <span class="lbl">{Q.send}</span>
+                  <span>{door.send}</span>
+                </span>
+              </span>
+              <span class="btn door__btn" aria-hidden="true">
+                {Q.start}
+                <svg class="btn__arr" viewBox="0 0 18 10">
+                  <path d="M0 5h16M12 1l4 4-4 4" />
+                </svg>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+
+    <div class="reach">
+      <h3 class="reach__title lbl-x">{Q.contact}</h3>
+      <dl class="reach__list">
+        <div>
+          <dt class="lbl">WhatsApp</dt>
+          <dd>
+            <a class="btn btn--line btn--sm" href="https://wa.me/905520138464" rel="noopener">
+              {Q.whatsapp}
+              <svg class="btn__arr" viewBox="0 0 18 10" aria-hidden="true">
+                <path d="M0 5h16M12 1l4 4-4 4" />
+              </svg>
+            </a>
+          </dd>
+        </div>
+        <div>
+          <dt class="lbl">{Q.phone}</dt>
+          <dd><a class="reach__link" href="tel:+905520138464">0552 013 84 64</a></dd>
+        </div>
+        <div>
+          <dt class="lbl">{Q.email}</dt>
+          <dd><a class="reach__link" href="mailto:info@lazimawood.com">info@lazimawood.com</a></dd>
+        </div>
+        <div>
+          <dt class="lbl">{Q.workshop}</dt>
+          <dd>{Q.workshopValue}</dd>
+        </div>
+        <div>
+          <dt class="lbl">{Q.office}</dt>
+          <dd>{Q.officeValue}</dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<style>
+  .doors {
+    border-top: 1px solid var(--hair-2);
+  }
+  .door {
+    display: grid;
+    grid-template-columns: 3ch minmax(0, 4fr) minmax(0, 6fr) auto;
+    gap: 16px clamp(20px, 3vw, 56px);
+    align-items: center;
+    padding: clamp(24px, 2.6vw, 36px) 0;
+    border-bottom: 1px solid var(--hair-2);
+    transition: background-color 0.3s;
+  }
+  .door:hover {
+    background: var(--soot);
+  }
+  .door__key {
+    align-self: start;
+    padding-top: 0.6em;
+    color: var(--bone-3);
+  }
+  .door__title {
+    font-size: clamp(1.75rem, 1.1rem + 2vw, 3.25rem);
+    font-weight: 600;
+    font-stretch: var(--w-condensed);
+    line-height: 1;
+    text-wrap: balance;
+  }
+  .door__io {
+    display: grid;
+    gap: 10px;
+    font-size: var(--fs-body);
+    line-height: 1.45;
+  }
+  .door__row {
+    display: grid;
+    grid-template-columns: 15ch minmax(0, 1fr);
+    gap: 12px;
+    align-items: baseline;
+  }
+  .door__row .lbl {
+    color: var(--bone-2);
+  }
+  .door:hover .door__btn {
+    background: var(--laser);
+    border-color: var(--laser);
+  }
+  .door:hover .btn__arr {
+    transform: translateX(3px);
+  }
+  .door:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .reach {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+    gap: 24px;
+    margin-top: clamp(56px, 6vw, 96px);
+  }
+  .reach__title {
+    color: var(--bone-2);
+    padding-top: 4px;
+  }
+  .reach__list {
+    display: grid;
+    grid-template-columns: repeat(5, auto);
+    justify-content: space-between;
+    gap: 28px 40px;
+  }
+  .reach__list > div {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+  }
+  .reach__list dt {
+    color: var(--bone-2);
+  }
+  .reach__list dd {
+    font-size: var(--fs-body);
+  }
+  .reach__link {
+    border-bottom: 1px solid var(--hair-2);
+    transition: border-color 0.25s;
+  }
+  .reach__link:hover {
+    border-color: var(--laser);
+  }
+
+  @media (max-width: 1023px) {
+    .door {
+      grid-template-columns: 3ch minmax(0, 1fr);
+    }
+    .door__io,
+    .door__btn {
+      grid-column: 2;
+    }
+    .door__btn {
+      justify-self: start;
+    }
+    .reach {
+      grid-template-columns: 1fr;
+    }
+    .reach__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      justify-content: start;
+    }
+    .reach__list > div:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 559px) {
+    .door__row {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+    .reach__list {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

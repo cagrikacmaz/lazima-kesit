@@ -1,0 +1,352 @@
+---
+import { Picture } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import PageHead from '../PageHead.astro';
+import { pages } from '../../i18n/pages';
+import { projects } from '../../data/projects';
+import { projectPath } from '../../lib/paths';
+import type { Lang } from '../../lib/format';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const R = pages[lang].register;
+const no = (i: number) => String(i + 1).padStart(2, '0');
+const arrow = '<svg class="btn__arr" viewBox="0 0 18 10" aria-hidden="true"><path d="M0 5h16M12 1l4 4-4 4"/></svg>';
+---
+
+<Base lang={lang} page="projects" title={R.meta} description={R.description}>
+  <PageHead
+    lang={lang}
+    eyebrow={R.eyebrow}
+    title={R.title}
+    lead={R.lead}
+    rows={[
+      [lang === 'tr' ? 'Pafta' : 'Sheet', '02'],
+      [lang === 'tr' ? 'İçerik' : 'Contents', lang === 'tr' ? '5 proje' : '5 projects'],
+    ]}
+  />
+
+  <section class="reg" data-reg aria-label={R.title}>
+    <table class="reg__table">
+      <thead>
+        <tr>
+          <th scope="col" class="lbl">{R.cols.no}</th>
+          <th scope="col" class="lbl">{R.cols.name}</th>
+          <th scope="col" class="lbl">{R.cols.place}</th>
+          <th scope="col" class="lbl">{R.cols.system}</th>
+          <th scope="col" class="lbl">{R.cols.year}</th>
+          <td></td>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          projects.map((p, i) => (
+            <tr class="reg__row" data-reg-row={i}>
+              <td class="reg__no lbl">{no(i)}</td>
+              <th scope="row" class="reg__name">
+                <a href={projectPath(p.slug, lang)}>{p.name[lang]}</a>
+              </th>
+              <td>{p.register.place[lang]}</td>
+              <td>{p.register.system[lang]}</td>
+              <td class="reg__year">{p.register.year[lang]}</td>
+              <td class="reg__go" aria-hidden="true">
+                <Fragment set:html={arrow} />
+              </td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+
+    <!-- Phones: one card per project, photo first. -->
+    <ol class="reg__cards">
+      {
+        projects.map((p, i) => (
+          <li>
+            <a class="card" href={projectPath(p.slug, lang)}>
+              <Picture
+                src={p.plate.photo}
+                alt=""
+                widths={[480, 720, 960]}
+                sizes="(max-width: 767px) 100vw, 1px"
+                formats={['avif']}
+                fallbackFormat="webp"
+                quality={62}
+                loading="lazy"
+                decoding="async"
+                class:list={['card__img', { 'is-old': p.plate.oldSite }]}
+              />
+              <span class="card__no lbl">{no(i)}</span>
+              <span class="card__name">{p.name[lang]}</span>
+              <span class="card__meta">
+                {[p.register.place[lang], p.register.system[lang], p.register.year[lang]].filter(Boolean).join(' · ')}
+              </span>
+              <span class="card__go lbl">
+                {R.open}
+                <Fragment set:html={arrow} />
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+
+    <!-- Desktop: the photo of the row under the pointer follows it. -->
+    <div class="reg__float" aria-hidden="true" data-reg-float>
+      {
+        projects.map((p, i) => (
+          <Picture
+            src={p.plate.photo}
+            alt=""
+            widths={[320, 480, 640]}
+            sizes="320px"
+            formats={['avif']}
+            fallbackFormat="webp"
+            quality={62}
+            loading="lazy"
+            decoding="async"
+            class:list={['reg__img', { 'is-old': p.plate.oldSite }]}
+            data-reg-img={i}
+          />
+        ))
+      }
+    </div>
+  </section>
+</Base>
+
+<style>
+  .reg {
+    position: relative;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0 var(--frame) clamp(96px, 10vw, 160px);
+  }
+  .reg__table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid var(--hair-2);
+  }
+  .reg__table thead th {
+    padding: 14px 16px 12px;
+    text-align: left;
+    font-weight: 400;
+    color: var(--bone-2);
+    border-bottom: 1px solid var(--hair-2);
+    border-left: 1px solid var(--hair);
+  }
+  .reg__table thead th:first-child {
+    border-left: 0;
+    width: 7ch;
+  }
+  .reg__row {
+    position: relative;
+    transition: background-color 0.25s;
+  }
+  .reg__row td,
+  .reg__row th {
+    padding: 26px 16px 24px;
+    border-top: 1px solid var(--hair);
+    border-left: 1px solid var(--hair);
+    font-size: var(--fs-body);
+    vertical-align: baseline;
+    text-align: left;
+    font-weight: 400;
+  }
+  .reg__row td:first-child {
+    border-left: 0;
+    color: var(--bone-2);
+  }
+  .reg__name {
+    font-size: clamp(1.75rem, 1rem + 2vw, 3rem) !important;
+    font-weight: 600 !important;
+    font-stretch: var(--w-condensed);
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+  .reg__name a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .reg__name a:focus-visible {
+    outline: none;
+  }
+  .reg__name a:focus-visible::after {
+    outline: 2px solid var(--laser);
+    outline-offset: -3px;
+  }
+  .reg__go {
+    width: 64px;
+    text-align: right;
+    color: var(--bone-2);
+  }
+  .reg__go :global(.btn__arr) {
+    display: inline-block;
+  }
+  .reg__row:hover {
+    background: var(--soot);
+  }
+  .reg__row:hover .reg__no,
+  .reg__row:hover .reg__go {
+    color: var(--laser);
+  }
+  .reg__row:hover :global(.btn__arr) {
+    transform: translateX(4px);
+  }
+
+  .reg__float {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 30;
+    width: 300px;
+    height: 300px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s linear;
+    will-change: transform;
+    outline: 1px solid var(--hair-2);
+    overflow: hidden;
+    background: var(--char);
+  }
+  .reg__float.is-on {
+    opacity: 1;
+  }
+  .reg__float :global(picture) {
+    position: absolute;
+    inset: 0;
+  }
+  .reg__float :global(.reg__img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+  }
+  .reg__float :global(.reg__img.is-on) {
+    opacity: 1;
+  }
+  .reg :global(.is-old) {
+    transform: scale(1.09);
+    transform-origin: 100% 100%;
+  }
+
+  .reg__cards {
+    display: none;
+  }
+
+  @media (hover: none), (max-width: 1023px) {
+    .reg__float {
+      display: none;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .reg {
+      padding: 0 8px 96px;
+    }
+    .reg__table {
+      display: none;
+    }
+    .reg__cards {
+      display: grid;
+      gap: 0;
+      border: 1px solid var(--hair-2);
+    }
+    .reg__cards li + li {
+      border-top: 1px solid var(--hair-2);
+    }
+    .card {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px 14px;
+      padding: 16px 16px 20px;
+      overflow: hidden;
+    }
+    .card :global(picture) {
+      grid-column: 1 / -1;
+      display: block;
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      outline: 1px solid var(--hair);
+      margin-bottom: 6px;
+    }
+    .card :global(.card__img) {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .card__no {
+      color: var(--bone-2);
+      padding-top: 0.5em;
+    }
+    .card__name {
+      font-size: 2rem;
+      font-weight: 600;
+      font-stretch: var(--w-condensed);
+      line-height: 1;
+    }
+    .card__meta,
+    .card__go {
+      grid-column: 2;
+    }
+    .card__meta {
+      color: var(--bone-2);
+    }
+    .card__go {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+  }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-reg]');
+  const float = root?.querySelector<HTMLElement>('[data-reg-float]');
+  const fine = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1024px)');
+  if (root && float && fine.matches) {
+    const imgs = [...float.querySelectorAll<HTMLElement>('[data-reg-img]')];
+    let x = 0;
+    let y = 0;
+    let queued = false;
+    const paint = () => {
+      queued = false;
+      // Beside the pointer, kept inside the window.
+      const w = float.offsetWidth;
+      const h = float.offsetHeight;
+      const px = Math.min(window.innerWidth - w - 16, x + 28);
+      const py = Math.max(16, Math.min(window.innerHeight - h - 16, y - h / 2));
+      float.style.transform = `translate3d(${px}px, ${py}px, 0)`;
+    };
+    root.querySelectorAll<HTMLElement>('[data-reg-row]').forEach((row) => {
+      const i = Number(row.dataset.regRow);
+      row.addEventListener('pointerenter', () => {
+        imgs.forEach((im, k) => im.classList.toggle('is-on', k === i));
+        imgs[i]?.closest('picture')?.querySelector('img')?.setAttribute('loading', 'eager');
+        float.classList.add('is-on');
+      });
+      row.addEventListener('pointerleave', () => float.classList.remove('is-on'));
+    });
+    root.addEventListener(
+      'pointermove',
+      (e) => {
+        x = e.clientX;
+        y = e.clientY;
+        if (!queued) {
+          queued = true;
+          requestAnimationFrame(paint);
+        }
+      },
+      { passive: true },
+    );
+    // Warm the five small photos once the page is idle so the first hover shows a picture.
+    const warm = () => imgs.forEach((im) => im.setAttribute('loading', 'eager'));
+    if ('requestIdleCallback' in window) requestIdleCallback(warm);
+    else setTimeout(warm, 1200);
+  }
+</script>

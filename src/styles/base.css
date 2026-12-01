@@ -22,6 +22,7 @@ body {
   min-height: 100svh;
   font-size: var(--fs-body);
   line-height: 1.5;
+  letter-spacing: 0.012em;
   overflow-x: clip;
 }
 
@@ -139,27 +140,22 @@ html.lenis body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Expanded Archivo: small structural labels */
+/* Small structural labels. Under 18px Archivo stays at normal width with open
+   tracking, so letter pairs like r and n never run together. */
 .lbl-x {
   font-family: var(--sans);
-  font-stretch: var(--w-expanded);
+  font-stretch: var(--w-normal);
   font-size: var(--fs-label);
   font-weight: 560;
   line-height: 1.2;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-/* Native cursor hidden only once the crosshair is live */
-html.xh-on,
-html.xh-on * {
+/* The drafting crosshair replaces the cursor inside the hero only */
+[data-xh-zone].xh-in,
+[data-xh-zone].xh-in * {
   cursor: none !important;
-}
-html.xh-on input[type='text'],
-html.xh-on input[type='email'],
-html.xh-on input[type='tel'],
-html.xh-on textarea {
-  cursor: text !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

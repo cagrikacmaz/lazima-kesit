@@ -1,0 +1,153 @@
+---
+import { t } from '../i18n';
+import { route, alternate } from '../lib/paths';
+import type { Lang } from '../lib/format';
+
+interface Props {
+  lang: Lang;
+  page: string;
+}
+const { lang, page } = Astro.props;
+const d = t(lang);
+const home = route('home', lang);
+const links = [
+  { href: route('projects', lang), label: d.nav.projects },
+  { href: `${home}#${d.ids.systems}`, label: d.nav.systems },
+  { href: route('workshop', lang), label: d.nav.workshop },
+  { href: route('quote', lang), label: d.nav.cta },
+];
+const year = new Date().getFullYear();
+---
+
+<footer class="ft">
+  <div class="ft__grid">
+    <div class="ft__brand">
+      <a class="ft__mark" href={home} aria-label={d.a11y.home}>
+        <span aria-hidden="true">lazima<span>.</span></span>
+      </a>
+      <p class="ft__line">{d.footer.line}</p>
+      <p class="ft__name">{d.footer.name}</p>
+    </div>
+
+    <nav class="ft__col" aria-label={d.footer.nav}>
+      <h2 class="ft__h lbl">{d.footer.nav}</h2>
+      <ul>
+        {
+          links.map((l) => (
+            <li>
+              <a href={l.href}>{l.label}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="ft__col">
+      <h2 class="ft__h lbl">{d.footer.contact}</h2>
+      <ul>
+        <li><a href="https://wa.me/905520138464" rel="noopener">WhatsApp</a></li>
+        <li><a href="tel:+905520138464">0552 013 84 64</a></li>
+        <li><a href="mailto:info@lazimawood.com">info@lazimawood.com</a></li>
+        <li>{d.quote.workshopValue}</li>
+      </ul>
+    </div>
+
+    <div class="ft__col">
+      <h2 class="ft__h lbl">{d.footer.follow}</h2>
+      <ul>
+        <li><a href="https://www.instagram.com/lazimawood/" rel="noopener">{d.footer.instagram} @lazimawood</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="ft__base lbl">
+    <span>© {year} Lazima Wood</span>
+    <span>
+      <a href={alternate(page, 'tr')} lang="tr" aria-current={lang === 'tr' ? 'true' : undefined}>TR</a>
+      ·
+      <a href={alternate(page, 'en')} lang="en" aria-current={lang === 'en' ? 'true' : undefined}>EN</a>
+    </span>
+  </div>
+</footer>
+
+<style>
+  .ft {
+    padding: clamp(56px, 6vw, 96px) var(--gutter) 28px;
+    border-top: 1px solid var(--hair-2);
+    background: var(--char);
+  }
+  .ft__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) repeat(3, minmax(0, 2fr));
+    gap: 40px clamp(24px, 3vw, 56px);
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+  .ft__mark {
+    display: inline-block;
+    font-weight: 820;
+    font-size: clamp(2.5rem, 1.6rem + 3vw, 4.5rem);
+    letter-spacing: -0.05em;
+    line-height: 0.9;
+  }
+  .ft__line {
+    margin-top: 24px;
+    font-size: var(--fs-body);
+    line-height: 1.5;
+    max-width: 40ch;
+  }
+  .ft__name {
+    margin-top: 10px;
+    font-size: var(--fs-body);
+    color: var(--bone-2);
+    max-width: 40ch;
+  }
+  .ft__h {
+    color: var(--bone-2);
+    margin-bottom: 16px;
+    font-weight: 400;
+  }
+  .ft__col ul {
+    display: grid;
+    gap: 10px;
+    font-size: var(--fs-body);
+  }
+  .ft__col a {
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.25s;
+  }
+  .ft__col a:hover {
+    border-color: var(--laser);
+  }
+  .ft__base {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    max-width: 1440px;
+    margin: clamp(48px, 5vw, 80px) auto 0;
+    padding-top: 18px;
+    border-top: 1px solid var(--hair);
+    color: var(--bone-2);
+  }
+  .ft__base a {
+    padding: 8px 4px;
+  }
+  .ft__base a[aria-current='true'] {
+    color: var(--bone);
+    border-bottom: 1px solid var(--laser);
+  }
+
+  @media (max-width: 899px) {
+    .ft__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ft__brand {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 479px) {
+    .ft__grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

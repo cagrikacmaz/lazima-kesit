@@ -1,6 +1,6 @@
 ---
 import { t } from '../i18n';
-import { alternate, route, type RouteKey } from '../lib/paths';
+import { alternate, route } from '../lib/paths';
 import type { Lang } from '../lib/format';
 
 interface Props {
@@ -9,12 +9,14 @@ interface Props {
 }
 const { lang, page } = Astro.props;
 const d = t(lang);
-const items: { key: RouteKey; label: string }[] = [
-  { key: 'projects', label: d.nav.projects },
-  { key: 'workshop', label: d.nav.workshop },
-  { key: 'quote', label: d.nav.quote },
-];
+const home = route('home', lang);
 const section = page.startsWith('project:') ? 'projects' : page;
+const items = [
+  { key: 'projects', href: route('projects', lang), label: d.nav.projects },
+  { key: 'systems', href: `${home}#${d.ids.systems}`, label: d.nav.systems },
+  { key: 'workshop', href: route('workshop', lang), label: d.nav.workshop },
+];
+const cta = route('quote', lang);
 ---
 
 <header class="hd" data-header>
@@ -27,11 +29,7 @@ const section = page.startsWith('project:') ? 'projects' : page;
       {
         items.map((it, i) => (
           <li>
-            <a
-              class="hd__link"
-              href={route(it.key, lang)}
-              aria-current={section === it.key ? 'page' : undefined}
-            >
+            <a class="hd__link" href={it.href} aria-current={section === it.key ? 'page' : undefined}>
               <span class="hd__no lbl" aria-hidden="true">
                 0{i + 1}
               </span>
@@ -42,6 +40,11 @@ const section = page.startsWith('project:') ? 'projects' : page;
       }
     </ul>
   </nav>
+
+  <a class="btn btn--sm hd__cta" href={cta} aria-current={section === 'quote' ? 'page' : undefined}>
+    {d.nav.cta}
+    <svg class="btn__arr" viewBox="0 0 18 10" aria-hidden="true"><path d="M0 5h16M12 1l4 4-4 4" /></svg>
+  </a>
 
   <ul class="hd__lang" aria-label={d.a11y.langSwitch}>
     <li>
@@ -74,7 +77,7 @@ const section = page.startsWith('project:') ? 'projects' : page;
   <nav aria-label={d.a11y.nav}>
     <ol class="menu__list">
       <li>
-        <a class="menu__link" href={route('home', lang)}>
+        <a class="menu__link" href={home}>
           <span class="lbl">00</span>
           <span class="menu__word">lazima.</span>
         </a>
@@ -82,7 +85,7 @@ const section = page.startsWith('project:') ? 'projects' : page;
       {
         items.map((it, i) => (
           <li>
-            <a class="menu__link" href={route(it.key, lang)} aria-current={section === it.key ? 'page' : undefined}>
+            <a class="menu__link" href={it.href} aria-current={section === it.key ? 'page' : undefined}>
               <span class="lbl">0{i + 1}</span>
               <span class="menu__word">{it.label}</span>
             </a>
@@ -108,16 +111,12 @@ const section = page.startsWith('project:') ? 'projects' : page;
     z-index: var(--z-header);
     height: var(--band);
     display: grid;
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: 1fr auto auto auto;
     align-items: center;
     gap: clamp(16px, 3vw, 56px);
     padding: 0 calc(var(--frame) + 4px);
     background: var(--char);
     border-bottom: 1px solid var(--hair);
-    transition: transform 0.5s var(--ease);
-  }
-  :global(html.hd-hide) .hd {
-    transform: translateY(-101%);
   }
 
   .hd__mark {
@@ -211,9 +210,14 @@ const section = page.startsWith('project:') ? 'projects' : page;
     transform: translateY(-3px) rotate(-45deg);
   }
 
+  .hd__cta {
+    justify-self: end;
+  }
+
   @media (max-width: 860px) {
     .hd {
-      grid-template-columns: 1fr auto;
+      grid-template-columns: 1fr auto auto;
+      gap: 12px;
     }
     .hd__nav,
     .hd__lang {
@@ -280,6 +284,8 @@ const section = page.startsWith('project:') ? 'projects' : page;
 </style>
 
 <script>
+  import { lenis } from '../scripts/motion';
+
   const btn = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
   const menu = document.querySelector<HTMLElement>('[data-menu]');
   const label = document.querySelector<HTMLElement>('[data-menu-label]');
@@ -302,25 +308,16 @@ const section = page.startsWith('project:') ? 'projects' : page;
       }
     });
     window.matchMedia('(min-width: 861px)').addEventListener('change', (e) => e.matches && set(false));
+    // A section link closes the sheet first, then scrolls once the page is free again.
+    menu.addEventListener('click', (e) => {
+      const a = (e.target as Element).closest<HTMLAnchorElement>('a[href*="#"]');
+      if (!a) return;
+      const el = document.getElementById(a.hash.slice(1));
+      if (!el) return;
+      e.preventDefault();
+      set(false);
+      requestAnimationFrame(() => (lenis ? lenis.scrollTo(el) : el.scrollIntoView()));
+    });
   }
 
-  // Hide the header band while reading down, bring it back on the way up.
-  let last = window.scrollY;
-  let ticking = false;
-  window.addEventListener(
-    'scroll',
-    () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        const y = window.scrollY;
-        const root = document.documentElement;
-        const hide = y > last && y > window.innerHeight * 0.6 && !root.classList.contains('menu-open');
-        root.classList.toggle('hd-hide', hide);
-        last = y;
-        ticking = false;
-      });
-    },
-    { passive: true },
-  );
 </script>

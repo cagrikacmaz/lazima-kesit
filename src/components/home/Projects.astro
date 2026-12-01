@@ -1,0 +1,390 @@
+---
+import { Picture } from 'astro:assets';
+import CutFigure from '../CutFigure.astro';
+import { t } from '../../i18n';
+import { projects, drawingAlt } from '../../data/projects';
+import { projectPath } from '../../lib/paths';
+import type { Lang } from '../../lib/format';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const d = t(lang);
+const P = d.projects;
+const total = String(projects.length).padStart(2, '0');
+// One square frame for every plate. Its largest size (990 px) keeps the 1080 px
+// old-site photos, shown 9% enlarged, at or under their own pixel width.
+const sizes = '(min-width: 1024px) min(990px, 70svh), min(990px, 100vw)';
+---
+
+<section class="sec prj" id={d.ids.projects} aria-labelledby="prj-title" data-prj>
+  <div class="wrap sec__head">
+    <div>
+      <p class="eyebrow lbl-x"><span class="lbl">02</span>{P.eyebrow}</p>
+      <h2 id="prj-title" class="h2">{P.title}</h2>
+    </div>
+    <p class="lead">{P.lead}</p>
+  </div>
+
+  <div class="prj__pin" data-prj-pin>
+    <nav class="prj__index" aria-label={P.index}>
+      <ol>
+        {
+          projects.map((p, i) => (
+            <li>
+              <a href={`#plate-${p.slug}`} data-prj-go={i} aria-current={i === 0 ? 'step' : undefined}>
+                <span class="lbl">{String(i + 1).padStart(2, '0')}</span>
+                <span class="prj__index-name">{p.name[lang]}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+
+    <div class="prj__plates">
+      {
+        projects.map((p, i) => (
+          <article class="plate" id={`plate-${p.slug}`} data-plate style={`z-index:${i + 1}`} aria-labelledby={`plate-${p.slug}-name`}>
+            <CutFigure
+              class="plate__fig"
+              lang={lang}
+              photo={p.plate.photo}
+              drawing={p.plate.drawing}
+              altPhoto={p.plate.alt[lang]}
+              altDrawing={drawingAlt(p.plate.alt)[lang]}
+              oldSite={p.plate.oldSite}
+              sizes={sizes}
+              mode="scroll"
+            />
+            <div class="plate__info">
+              <p class="plate__no lbl">
+                {String(i + 1).padStart(2, '0')} {P.of} {total}
+              </p>
+              <h3 class="plate__name" id={`plate-${p.slug}-name`}>
+                {p.name[lang]}
+              </h3>
+              <dl class="tblock plate__block">
+                {p.rows.map(([k, v]) => (
+                  <div class="tblock__row">
+                    <dt class="lbl">{P.keys[k]}</dt>
+                    <dd>{v[lang]}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p class="body plate__text">{p.sentence[lang]}</p>
+              {p.strip && (
+                <ul class="plate__strip">
+                  {p.strip.map((s) => (
+                    <li>
+                      <Picture
+                        src={s.img}
+                        alt={s.alt[lang]}
+                        widths={[160, 240, 320]}
+                        sizes="120px"
+                        formats={['avif']}
+                        fallbackFormat="webp"
+                        quality={62}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <a class="btn plate__go" href={projectPath(p.slug, lang)}>
+                {P.open}
+                <svg class="btn__arr" viewBox="0 0 18 10" aria-hidden="true">
+                  <path d="M0 5h16M12 1l4 4-4 4" />
+                </svg>
+              </a>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .prj {
+    padding-bottom: 0;
+    /* the shared frame size */
+    --S: min(calc(100svh - var(--band) - 64px), calc(100vw - 220px - var(--gutter) - 360px - 56px), 990px);
+  }
+
+  .plate {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--S) 360px;
+    justify-content: start;
+    align-items: center;
+    gap: 56px;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 56px 0;
+    border-top: 1px solid var(--hair);
+    background: var(--char);
+  }
+  .plate :global(.plate__fig) {
+    width: var(--S);
+  }
+  .plate__info {
+    display: grid;
+    gap: 18px;
+    align-content: center;
+    justify-items: start;
+  }
+  .plate__no {
+    color: var(--bone-2);
+  }
+  .plate__name {
+    font-size: clamp(2.25rem, 1.2rem + 2.6vw, 4.25rem);
+    font-weight: 620;
+    font-stretch: var(--w-condensed);
+    line-height: 0.92;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .plate__block {
+    width: 100%;
+  }
+  .plate__strip {
+    display: flex;
+    gap: 10px;
+  }
+  .plate__strip :global(img) {
+    width: 120px;
+    height: 90px;
+    object-fit: cover;
+    outline: 1px solid var(--hair-2);
+  }
+
+  .prj__index {
+    display: none;
+  }
+
+  /* Desktop, pinned: the plates stack in one viewport and scroll drives them */
+  :global(.prj.is-pinned) .prj__pin {
+    position: relative;
+    height: 100vh;
+    height: 100svh;
+    margin: 0 calc(-1 * var(--gutter));
+    overflow: hidden;
+    border-top: 1px solid var(--hair);
+  }
+  :global(.prj.is-pinned) .prj__plates {
+    position: absolute;
+    inset: 0;
+  }
+  :global(.prj.is-pinned) .plate {
+    position: absolute;
+    inset: 0;
+    max-width: none;
+    padding: calc(var(--band) + 24px) var(--gutter) 32px 220px;
+    border-top: 0;
+    will-change: transform;
+  }
+  :global(.prj.is-pinned) .prj__index {
+    display: block;
+    position: absolute;
+    z-index: 20;
+    left: var(--gutter);
+    top: 50%;
+    width: 170px;
+    transform: translateY(-50%);
+  }
+  .prj__index ol {
+    display: grid;
+    gap: 2px;
+    border-left: 1px solid var(--hair-2);
+  }
+  .prj__index a {
+    display: grid;
+    grid-template-columns: 2.6ch 1fr;
+    gap: 8px;
+    align-items: baseline;
+    padding: 9px 0 9px 14px;
+    margin-left: -1px;
+    border-left: 1px solid transparent;
+    color: var(--bone-2);
+    transition:
+      color 0.25s,
+      border-color 0.25s;
+  }
+  .prj__index-name {
+    font-size: 0.9375rem;
+    line-height: 1.25;
+    font-stretch: var(--w-normal);
+    letter-spacing: 0.02em;
+  }
+  .prj__index a:hover {
+    color: var(--bone);
+  }
+  .prj__index a[aria-current] {
+    color: var(--bone);
+    border-left-color: var(--laser);
+  }
+  .prj__index a[aria-current] .lbl {
+    color: var(--laser);
+  }
+
+  @media (max-width: 1023px) {
+    .prj {
+      padding-left: 0;
+      padding-right: 0;
+    }
+    .prj .sec__head {
+      padding: 0 var(--gutter);
+    }
+    .plate {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 22px;
+      padding: 40px var(--gutter) 56px;
+    }
+    .plate :global(.plate__fig) {
+      width: min(100%, 990px);
+      order: 2;
+    }
+    .plate__info {
+      display: contents;
+    }
+    .plate__no {
+      order: 0;
+    }
+    .plate__name {
+      order: 1;
+      margin-top: -10px;
+    }
+    .plate__block {
+      order: 3;
+    }
+    .plate__text {
+      order: 4;
+    }
+    .plate__strip {
+      order: 5;
+    }
+    .plate__go {
+      order: 6;
+      justify-self: start;
+    }
+  }
+</style>
+
+<script>
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { paintCut } from '../../scripts/cut';
+  import { lenis } from '../../scripts/motion';
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  const sec = document.querySelector<HTMLElement>('[data-prj]');
+  if (sec) {
+    const pin = sec.querySelector<HTMLElement>('[data-prj-pin]')!;
+    const plates = [...sec.querySelectorAll<HTMLElement>('[data-plate]')];
+    const stages = plates.map((p) => p.querySelector<HTMLElement>('[data-cf-stage]')!);
+    const links = [...sec.querySelectorAll<HTMLAnchorElement>('[data-prj-go]')];
+    const cut = plates.map(() => ({ p: 0.5 }));
+    const paint = (i: number) => paintCut(stages[i], cut[i].p);
+    const N = plates.length;
+
+    const setActive = (i: number) =>
+      links.forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current')));
+
+    const mm = gsap.matchMedia();
+    mm.add(
+      {
+        desk: '(min-width: 1024px) and (prefers-reduced-motion: no-preference)',
+        mob: '(max-width: 1023px) and (prefers-reduced-motion: no-preference)',
+        rm: '(prefers-reduced-motion: reduce)',
+      },
+      (ctx) => {
+        const { desk, mob } = ctx.conditions as Record<string, boolean>;
+
+        if (desk) {
+          sec.classList.add('is-pinned');
+          cut.forEach((c, i) => {
+            c.p = 1;
+            paint(i);
+          });
+          gsap.set(plates.slice(1), { yPercent: 100 });
+
+          // Per plate: the cut crosses from drawing to photo, then the next
+          // plate slides up over it.
+          const tl = gsap.timeline({ defaults: { ease: 'none' } });
+          const at: number[] = [];
+          plates.forEach((pl, i) => {
+            at.push(tl.duration());
+            tl.to(cut[i], { p: 0, duration: 1, onUpdate: () => paint(i) });
+            if (i < N - 1) {
+              tl.to(plates[i + 1], { yPercent: 0, duration: 0.55, ease: 'power2.inOut' }, '+=0.2');
+              tl.to(pl, { yPercent: -14, duration: 0.55, ease: 'power2.inOut' }, '<');
+            }
+          });
+          tl.to({}, { duration: 0.25 });
+
+          const st = ScrollTrigger.create({
+            trigger: pin,
+            start: 'top top',
+            end: () => `+=${Math.round(window.innerHeight * N * 1.5)}`,
+            pin: true,
+            scrub: 0.4,
+            animation: tl,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              const time = self.progress * tl.duration();
+              let a = 0;
+              at.forEach((t0, k) => {
+                if (time >= t0 - 0.3) a = k;
+              });
+              setActive(a);
+            },
+          });
+
+          const go = (e: Event) => {
+            e.preventDefault();
+            const i = Number((e.currentTarget as HTMLElement).dataset.prjGo);
+            const y = st.start + ((at[i] + 0.02) / tl.duration()) * (st.end - st.start);
+            if (lenis) lenis.scrollTo(y, { duration: 1.2 });
+            else window.scrollTo({ top: y, behavior: 'smooth' });
+          };
+          links.forEach((a) => a.addEventListener('click', go));
+
+          return () => {
+            links.forEach((a) => a.removeEventListener('click', go));
+            sec.classList.remove('is-pinned');
+            gsap.set(plates, { clearProps: 'transform' });
+          };
+        }
+
+        if (mob) {
+          // No pinning: each plate's cut is scrubbed as it passes the viewport.
+          stages.forEach((s, i) => {
+            cut[i].p = 1;
+            paint(i);
+            ScrollTrigger.create({
+              trigger: s,
+              start: 'top 78%',
+              end: 'bottom 28%',
+              scrub: true,
+              onUpdate: (self) => {
+                cut[i].p = 1 - self.progress;
+                paint(i);
+              },
+            });
+          });
+          return;
+        }
+
+        // Reduced motion: still plates, half drawing and half photo.
+        cut.forEach((c, i) => {
+          c.p = 0.5;
+          paint(i);
+        });
+      },
+    );
+  }
+</script>

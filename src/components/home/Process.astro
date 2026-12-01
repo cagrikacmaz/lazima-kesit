@@ -1,0 +1,317 @@
+---
+import { Picture } from 'astro:assets';
+import { t } from '../../i18n';
+import { truss, toSvg } from '../../lib/truss';
+import { num, SPAN_M, type Lang } from '../../lib/format';
+import cnc from '../../assets/photos/instagram/lazima-ig-08-atolye-cnc.jpg';
+import panels from '../../assets/photos/instagram/lazima-ig-03-edirne-clt-istif.jpg';
+import crane from '../../assets/photos/instagram/lazima-ig-06-edirne-kubbe-montaj.jpg';
+
+interface Props {
+  lang: Lang;
+  /** sheet number in the eyebrow */
+  num?: string;
+}
+const { lang, num: no = '04' } = Astro.props;
+const d = t(lang);
+const P = d.process;
+const photos = [null, cnc, panels, crane];
+
+// Step 1 has no photograph: it is the drawing itself. Same truss as the preloader.
+const T = toSvg(truss({ span: SPAN_M, rise: 2.85, panels: 12, heel: 0.55 }), 30, 0);
+const W = 600;
+const ox = (W - T.w) / 2;
+const oy = 210;
+const yb = T.members.find((m) => m.kind === 'bottom')!.y1 + oy;
+---
+
+<section class="sec proc" id={d.ids.process} aria-labelledby="proc-title" data-proc>
+  <div class="wrap sec__head">
+    <div>
+      <p class="eyebrow lbl-x"><span class="lbl">{no}</span>{P.eyebrow}</p>
+      <h2 id="proc-title" class="h2">{P.title}</h2>
+    </div>
+    <p class="lead">{P.lead}</p>
+  </div>
+
+  <div class="proc__pin" data-proc-pin>
+    <ol class="proc__track" data-proc-track>
+      {
+        P.steps.map((s, i) => {
+          const img = photos[i];
+          return (
+            <li class="proc__step">
+              <figure class="proc__media" style={img ? `--ar:${(img.width / img.height).toFixed(4)};--native:${img.width}px` : '--ar:1;--native:640px'}>
+                {img ? (
+                  <Picture
+                    src={img}
+                    alt={s.caption}
+                    widths={[480, 720, 960, 1200].filter((w) => w <= img.width)}
+                    sizes="(min-width: 1024px) 40vw, 100vw"
+                    formats={['avif']}
+                    fallbackFormat="webp"
+                    quality={64}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <svg class="proc__sheet" viewBox={`0 0 ${W} ${W}`} role="img" aria-label={s.caption}>
+                    <g transform={`translate(${ox} ${oy})`}>
+                      {T.members.map((m) => (
+                        <line class:list={['m', { c: m.kind === 'top' || m.kind === 'bottom' }]} x1={m.x1} y1={m.y1} x2={m.x2} y2={m.y2} />
+                      ))}
+                      {T.nodes.map((nd) => (
+                        <circle cx={nd.x} cy={nd.y} r="2.4" />
+                      ))}
+                    </g>
+                    <g class="dim">
+                      <line x1={ox} y1={yb + 24} x2={ox} y2={yb + 62} />
+                      <line x1={ox + T.w} y1={yb + 24} x2={ox + T.w} y2={yb + 62} />
+                      <line x1={ox - 8} y1={yb + 54} x2={ox + T.w + 8} y2={yb + 54} />
+                      <line x1={ox - 6} y1={yb + 60} x2={ox + 6} y2={yb + 48} />
+                      <line x1={ox + T.w - 6} y1={yb + 60} x2={ox + T.w + 6} y2={yb + 48} />
+                    </g>
+                    <text class="big" x={W / 2} y={yb + 96} text-anchor="middle">
+                      {num(SPAN_M, lang, 2)} m
+                    </text>
+                    <rect class="frame" x="12" y="12" width={W - 24} height={W - 24} />
+                    <text class="note" x="28" y="40">
+                      {s.caption}
+                    </text>
+                  </svg>
+                )}
+              </figure>
+              <div class="proc__text">
+                <span class="proc__no" aria-hidden="true">
+                  0{i + 1}
+                </span>
+                <h3 class="proc__title">
+                  <span class="vh">{i + 1}. </span>
+                  {s.title}
+                </h3>
+                <p class="body">{s.text}</p>
+                {img && <p class="proc__cap lbl">{s.caption}</p>}
+              </div>
+            </li>
+          );
+        })
+      }
+    </ol>
+    <div class="proc__bar" aria-hidden="true"><i data-proc-bar></i></div>
+  </div>
+</section>
+
+<style>
+  .proc {
+    padding-bottom: clamp(64px, 7vw, 120px);
+  }
+  .proc__track {
+    display: grid;
+    gap: clamp(48px, 6vw, 88px);
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+  .proc__step {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 64px);
+    align-items: center;
+  }
+  .proc__media {
+    width: min(100%, var(--native));
+    aspect-ratio: var(--ar);
+    max-height: 72svh;
+    outline: 1px solid var(--hair-2);
+    background: var(--char);
+    overflow: hidden;
+  }
+  .proc__media :global(picture),
+  .proc__media :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .proc__sheet {
+    width: 100%;
+    height: 100%;
+  }
+  .proc__sheet :global(.m) {
+    stroke: var(--spruce);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  .proc__sheet :global(.c) {
+    stroke-width: 1.7;
+  }
+  .proc__sheet :global(circle) {
+    fill: var(--char);
+    stroke: var(--spruce);
+    vector-effect: non-scaling-stroke;
+  }
+  .proc__sheet :global(.dim line) {
+    stroke: var(--bone-2);
+    vector-effect: non-scaling-stroke;
+  }
+  .proc__sheet :global(.frame) {
+    fill: none;
+    stroke: var(--hair-2);
+    vector-effect: non-scaling-stroke;
+  }
+  .proc__sheet :global(.big) {
+    fill: var(--bone);
+    font-family: var(--sans);
+    font-stretch: 62%;
+    font-weight: 560;
+    font-size: 46px;
+  }
+  .proc__sheet :global(.note) {
+    fill: var(--bone-2);
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .proc__text {
+    display: grid;
+    gap: 16px;
+    align-content: center;
+    max-width: 52ch;
+  }
+  .proc__no {
+    font-size: clamp(4rem, 3rem + 4vw, 8rem);
+    font-stretch: var(--w-compressed);
+    font-weight: 500;
+    line-height: 0.8;
+    color: var(--bone-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .proc__title {
+    font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.75rem);
+    font-weight: 600;
+    font-stretch: var(--w-condensed);
+    line-height: 1;
+  }
+  .proc__cap {
+    color: var(--bone-2);
+  }
+  .proc__bar {
+    display: none;
+  }
+
+  /* Desktop, pinned: the steps run sideways as you scroll down. */
+  :global(.proc.is-pinned) .proc__pin {
+    position: relative;
+    height: 100vh;
+    height: 100svh;
+    margin: 0 calc(-1 * var(--gutter));
+    overflow: hidden;
+  }
+  :global(.proc.is-pinned) .proc__track {
+    display: flex;
+    gap: 0;
+    height: 100%;
+    max-width: none;
+    margin: 0;
+    padding: calc(var(--band) + 32px) 0 64px;
+    will-change: transform;
+  }
+  /* One step per screen width, centred; neighbours fade out instead of being cut off. */
+  :global(.proc.is-pinned) .proc__step {
+    flex: none;
+    width: 100vw;
+    grid-template-columns: auto minmax(280px, 40ch);
+    justify-content: center;
+    height: 100%;
+    padding: 0 var(--gutter);
+    will-change: opacity;
+  }
+  :global(.proc.is-pinned) .proc__media {
+    height: min(66svh, 720px);
+    width: auto;
+    max-height: none;
+  }
+  :global(.proc.is-pinned) .proc__bar {
+    display: block;
+    position: absolute;
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: 28px;
+    height: 1px;
+    background: var(--hair-2);
+  }
+  .proc__bar i {
+    position: absolute;
+    inset: 0;
+    background: var(--bone);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+  }
+
+  @media (max-width: 599px) {
+    .proc__sheet :global(.note) {
+      font-size: 22px;
+    }
+  }
+  @media (max-width: 1023px) {
+    .proc__step {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    .proc__media {
+      max-height: none;
+    }
+    .proc__text {
+      grid-row: 1;
+    }
+    .proc__no {
+      font-size: 3.5rem;
+    }
+  }
+</style>
+
+<script>
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  const sec = document.querySelector<HTMLElement>('[data-proc]');
+  if (sec) {
+    const pin = sec.querySelector<HTMLElement>('[data-proc-pin]')!;
+    const track = sec.querySelector<HTMLElement>('[data-proc-track]')!;
+    const bar = sec.querySelector<HTMLElement>('[data-proc-bar]')!;
+    const mm = gsap.matchMedia();
+    mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
+      sec.classList.add('is-pinned');
+      const steps = [...track.children] as HTMLElement[];
+      const n = steps.length;
+      const fade = (progress: number) => {
+        const at = progress * (n - 1);
+        steps.forEach((el, i) => {
+          el.style.opacity = String(Math.max(0, Math.min(1, 1 - Math.abs(at - i) * 1.8)));
+        });
+      };
+      fade(0);
+      const tl = gsap.timeline({ defaults: { ease: 'none' } });
+      tl.to(track, { x: () => -(n - 1) * window.innerWidth, duration: 1 }, 0).to(bar, { scaleX: 1, duration: 1 }, 0);
+      ScrollTrigger.create({
+        trigger: pin,
+        start: 'top top',
+        end: () => `+=${Math.round((n - 1) * window.innerWidth)}`,
+        pin: true,
+        scrub: 0.4,
+        animation: tl,
+        invalidateOnRefresh: true,
+        snap: { snapTo: 1 / (n - 1), duration: { min: 0.2, max: 0.6 }, delay: 0.08, ease: 'power1.inOut' },
+        onRefresh: () => fade(tl.progress()),
+      });
+      // The scrubbed timeline lags the scroll a little; fade with it, not with the scroll.
+      tl.eventCallback('onUpdate', () => fade(tl.progress()));
+      return () => {
+        sec.classList.remove('is-pinned');
+        steps.forEach((el) => (el.style.opacity = ''));
+        gsap.set([track, bar], { clearProps: 'transform' });
+      };
+    });
+  }
+</script>

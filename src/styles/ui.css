@@ -1,0 +1,167 @@
+/* Shared page parts: sections, headings, buttons, the title block. */
+
+.sec {
+  position: relative;
+  padding: clamp(88px, 9vw, 152px) var(--gutter);
+  border-top: 1px solid var(--hair);
+  scroll-margin-top: var(--band);
+}
+.wrap {
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.sec__head {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 24px clamp(24px, 4vw, 80px);
+  align-items: end;
+  margin-bottom: clamp(40px, 5vw, 80px);
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  color: var(--bone-2);
+}
+.eyebrow .lbl {
+  color: var(--bone-3);
+}
+.eyebrow::after {
+  content: '';
+  width: 40px;
+  height: 1px;
+  background: var(--hair-2);
+}
+
+.h2 {
+  font-size: clamp(2.25rem, 1.2rem + 3.8vw, 5.25rem);
+  font-weight: 600;
+  font-stretch: var(--w-condensed);
+  line-height: 0.95;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+  max-width: 15ch;
+}
+
+.lead {
+  font-size: var(--fs-lead);
+  line-height: 1.38;
+  color: var(--bone-2);
+  max-width: 34ch;
+  text-wrap: pretty;
+}
+
+.body {
+  font-size: var(--fs-body);
+  line-height: 1.55;
+  max-width: 60ch;
+  text-wrap: pretty;
+}
+
+@media (max-width: 767px) {
+  .sec__head {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Buttons look like buttons: a filled primary, an outlined secondary. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 50px;
+  padding: 0 18px 0 20px;
+  background: var(--bone);
+  color: var(--char);
+  border: 1px solid var(--bone);
+  font-family: var(--sans);
+  font-stretch: var(--w-normal);
+  font-size: 0.8125rem;
+  font-weight: 620;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 0.25s,
+    border-color 0.25s,
+    color 0.25s;
+}
+.btn:hover {
+  background: var(--laser);
+  border-color: var(--laser);
+}
+.btn--line {
+  background: transparent;
+  color: var(--bone);
+  border-color: var(--hair-2);
+}
+.btn--line:hover {
+  background: var(--bone);
+  border-color: var(--bone);
+  color: var(--char);
+}
+.btn--sm {
+  min-height: 40px;
+  padding: 0 14px;
+  gap: 12px;
+  font-size: 0.75rem;
+}
+.btn__arr {
+  width: 18px;
+  height: 10px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  transition: transform 0.35s var(--ease);
+}
+.btn:hover .btn__arr {
+  transform: translateX(3px);
+}
+
+/* Title block: the corner box of a drawing sheet */
+.tblock {
+  background: var(--char);
+  border: 1px solid var(--hair-2);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+.tblock__mark {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 12px 9px;
+  border-bottom: 1px solid var(--hair-2);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-size: 1.125rem;
+}
+.tblock__mark .lbl {
+  font-size: 0.625rem;
+  font-weight: 400;
+  color: var(--bone-2);
+  letter-spacing: 0.06em;
+}
+.tblock__row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  border-bottom: 1px solid var(--hair);
+}
+.tblock__row:last-child {
+  border-bottom: 0;
+}
+.tblock__row dt {
+  padding: 9px 0 8px 12px;
+  color: var(--bone-2);
+  border-right: 1px solid var(--hair);
+}
+.tblock__row dd {
+  padding: 7px 12px 6px;
+  letter-spacing: 0.015em;
+}

@@ -1,0 +1,173 @@
+---
+// Head of an inner page, drawn like the top of a drawing sheet: a zone border,
+// the title on the left and a title block on the right.
+import type { Lang } from '../lib/format';
+
+interface Props {
+  lang: Lang;
+  eyebrow: string;
+  title: string;
+  lead?: string;
+  /** title block rows */
+  rows?: [string, string][];
+  /** small link above the title, e.g. back to the register */
+  crumb?: { href: string; label: string };
+}
+const { eyebrow, title, lead, rows = [], crumb } = Astro.props;
+const ZONES = 8;
+const ticks = Array.from({ length: ZONES * 5 + 1 }, (_, i) => ({ at: (i / (ZONES * 5)) * 100, major: i % 5 === 0 }));
+---
+
+<header class="ph">
+  <div class="ph__ruler" aria-hidden="true">
+    {ticks.map((k) => <i class:list={['ph__tick', { 'is-major': k.major }]} style={`left:${k.at.toFixed(3)}%`} />)}
+    {Array.from({ length: ZONES }, (_, i) => <b class="lbl" style={`left:${(((i + 0.5) / ZONES) * 100).toFixed(3)}%`}>{i + 1}</b>)}
+  </div>
+  <div class="ph__body">
+    <div class="ph__copy">
+      {
+        crumb && (
+          <a class="ph__crumb lbl" href={crumb.href}>
+            <svg viewBox="0 0 18 10" aria-hidden="true">
+              <path d="M18 5H2M6 1L2 5l4 4" />
+            </svg>
+            {crumb.label}
+          </a>
+        )
+      }
+      <p class="ph__eyebrow lbl-x">{eyebrow}</p>
+      <h1 class="ph__title">{title}</h1>
+      {lead && <p class="ph__lead">{lead}</p>}
+    </div>
+    {
+      rows.length > 0 && (
+        <div class="tblock ph__block">
+          <div class="tblock__mark">
+            <span>
+              lazima<span>.</span>
+            </span>
+            <span class="lbl">Kirazlı Sanayi · Yalova</span>
+          </div>
+<dl>
+          {rows.map(([k, v]) => (
+            <div class="tblock__row">
+              <dt class="lbl">{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+</div>
+      )
+    }
+  </div>
+</header>
+
+<style>
+  .ph {
+    padding: calc(var(--band) + var(--frame)) var(--frame) 0;
+  }
+  .ph__ruler {
+    position: relative;
+    height: 26px;
+    max-width: 1440px;
+    margin: 0 auto;
+    border: 1px solid var(--hair-2);
+    border-width: 1px 1px 0;
+  }
+  .ph__tick {
+    position: absolute;
+    top: 0;
+    width: 1px;
+    height: 6px;
+    background: var(--bone-3);
+  }
+  .ph__tick.is-major {
+    height: 26px;
+    background: var(--hair-2);
+  }
+  .ph__tick:first-child,
+  .ph__tick:last-of-type {
+    display: none;
+  }
+  .ph__ruler b {
+    position: absolute;
+    top: 7px;
+    transform: translateX(-50%);
+    font-weight: 400;
+    color: var(--bone-2);
+  }
+  .ph__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 32px var(--gutter);
+    align-items: end;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: clamp(48px, 7vw, 112px) calc(var(--gutter) - var(--frame)) clamp(40px, 5vw, 72px);
+    border: 1px solid var(--hair-2);
+    border-width: 1px 1px 0;
+  }
+  .ph__crumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 28px;
+    padding: 6px 0;
+    color: var(--bone-2);
+    border-bottom: 1px solid transparent;
+    transition:
+      color 0.25s,
+      border-color 0.25s;
+  }
+  .ph__crumb:hover {
+    color: var(--bone);
+    border-color: var(--laser);
+  }
+  .ph__crumb svg {
+    width: 18px;
+    height: 10px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+  .ph__eyebrow {
+    color: var(--bone-2);
+    margin-bottom: 18px;
+  }
+  .ph__title {
+    font-size: clamp(3rem, 1.6rem + 6vw, 8.5rem);
+    font-weight: 620;
+    font-stretch: var(--w-condensed);
+    line-height: 0.88;
+    letter-spacing: -0.022em;
+    text-wrap: balance;
+  }
+  .ph__lead {
+    margin-top: 24px;
+    font-size: var(--fs-lead);
+    line-height: 1.38;
+    color: var(--bone-2);
+    max-width: 38ch;
+    text-wrap: pretty;
+  }
+  .ph__block {
+    width: 340px;
+  }
+
+  @media (max-width: 899px) {
+    .ph__body {
+      grid-template-columns: 1fr;
+    }
+    .ph__block {
+      width: 100%;
+    }
+  }
+  @media (max-width: 767px) {
+    .ph {
+      padding: calc(var(--band) + 8px) 8px 0;
+    }
+    .ph__body {
+      padding: 40px 16px 32px;
+    }
+  }
+</style>

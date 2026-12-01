@@ -1,0 +1,30 @@
+---
+import Base from '../../layouts/Base.astro';
+import Preloader from '../Preloader.astro';
+import CutHero from '../CutHero.astro';
+import Intro from './Intro.astro';
+import Projects from './Projects.astro';
+import Systems from './Systems.astro';
+import Process from './Process.astro';
+import Numbers from './Numbers.astro';
+import Quote from './Quote.astro';
+import photo from '../../assets/photos/instagram/lazima-ig-01-edirne-cihannuma-kubbe.jpg';
+import drawing from '../../assets/drawings/ig-01-cizim.webp';
+import type { Lang } from '../../lib/format';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+---
+
+<Base lang={lang} page="home" intro>
+  <CutHero lang={lang} photo={photo} drawing={drawing} />
+  <Intro lang={lang} />
+  <Projects lang={lang} />
+  <Systems lang={lang} />
+  <Process lang={lang} />
+  <Numbers lang={lang} />
+  <Quote lang={lang} />
+  <Preloader lang={lang} slot="after" />
+</Base>

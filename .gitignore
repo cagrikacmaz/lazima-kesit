@@ -1,4 +1,6 @@
 node_modules/
+.venv/
+__pycache__/
 dist/
 .astro/
 .work/
@@ -14,4 +16,16 @@ Thumbs.db
 # `npm run photos` fetches the full set again.
 src/assets/photos/*.png
 !src/assets/photos/tersane-istanbul-01.png
+!src/assets/photos/tersane-istanbul-03.png
+!src/assets/photos/tersane-istanbul-04.png
+!src/assets/photos/tersane-istanbul-05.png
+!src/assets/photos/tersane-istanbul-08.png
+!src/assets/photos/antalya-caglarca-01.png
+!src/assets/photos/antalya-caglarca-02.png
+!src/assets/photos/antalya-caglarca-03.png
+!src/assets/photos/antalya-caglarca-04.png
+!src/assets/photos/gurkoy-01.png
+!src/assets/photos/gurkoy-02.png
+!src/assets/photos/gurkoy-10.png
+!src/assets/photos/gurkoy-13.png
 src/assets/brand/

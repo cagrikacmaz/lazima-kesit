@@ -1,0 +1,289 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../PageHead.astro';
+import CutFigure from '../CutFigure.astro';
+import SystemDiagram from '../SystemDiagram.astro';
+import { t } from '../../i18n';
+import { pages } from '../../i18n/pages';
+import { projects, projectBySlug, nextProject, drawingAlt } from '../../data/projects';
+import { projectPath, route } from '../../lib/paths';
+import type { Lang } from '../../lib/format';
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const d = t(lang);
+const S = pages[lang].project;
+const K = d.projects.keys;
+const p = projectBySlug(slug);
+const n = projects.findIndex((x) => x.slug === slug) + 1;
+const no = String(n).padStart(2, '0');
+const next = nextProject(slug);
+const rows = [...p.rows, ...(p.sheet ?? [])];
+const date = rows.find(([k]) => k === 'date' || k === 'status');
+const block: [string, string][] = [
+  [lang === 'tr' ? 'Proje' : 'Project', p.name[lang]],
+  [K.place, p.rows.find(([k]) => k === 'place')?.[1][lang] ?? ''],
+  ...(date ? ([[K[date[0]], date[1][lang]]] as [string, string][]) : []),
+  [S.sheet, `${no} / ${String(projects.length).padStart(2, '0')}`],
+];
+const rest = p.gallery.filter((g) => g.photo !== p.plate.photo);
+const heroSizes = '(min-width: 1024px) min(990px, 62vw), min(990px, 100vw)';
+const gallerySizes = '(min-width: 900px) min(660px, 46vw), min(990px, 100vw)';
+const arrow = '<svg class="btn__arr" viewBox="0 0 18 10" aria-hidden="true"><path d="M0 5h16M12 1l4 4-4 4"/></svg>';
+---
+
+<Base lang={lang} page={`project:${slug}`} title={p.name[lang]} description={p.sentence[lang]}>
+  <PageHead
+    lang={lang}
+    eyebrow={`${S.sheet} ${no} · ${d.nav.projects}`}
+    title={p.name[lang]}
+    lead={p.sentence[lang]}
+    rows={block}
+    crumb={{ href: route('projects', lang), label: S.all }}
+  />
+
+  <div class="sheet">
+    <section class="sheet__main" aria-label={S.data}>
+      <CutFigure
+        class="sheet__fig"
+        lang={lang}
+        photo={p.plate.photo}
+        drawing={p.plate.drawing}
+        altPhoto={p.plate.alt[lang]}
+        altDrawing={drawingAlt(p.plate.alt)[lang]}
+        oldSite={p.plate.oldSite}
+        sizes={heroSizes}
+        mode="drag"
+        start={0.5}
+        eager
+        id={`fig-${slug}-0`}
+      />
+
+      <div class="sheet__side">
+        <h2 class="sheet__h lbl-x">{S.data}</h2>
+        <dl class="tblock sheet__data">
+          {
+            rows.map(([k, v]) => (
+              <div class="tblock__row">
+                <dt class="lbl">{K[k]}</dt>
+                <dd>{v[lang]}</dd>
+              </div>
+            ))
+          }
+        </dl>
+        <p class="sheet__note lbl">{S.note}</p>
+        {
+          p.diagram && (
+            <figure class="sheet__diagram">
+              <figcaption class="lbl">{S.section}</figcaption>
+              <SystemDiagram kind={p.diagram.kind} lang={lang} title={p.diagram.caption[lang]} />
+              <p class="sheet__cap">{p.diagram.caption[lang]}</p>
+            </figure>
+          )
+        }
+      </div>
+    </section>
+
+    {
+      rest.length > 0 && (
+        <section class="sheet__gallery" aria-labelledby="gallery-title">
+          <div class="sheet__ghead">
+            <h2 id="gallery-title" class="sheet__gtitle">
+              {S.galleryTitle}
+            </h2>
+            <p class="body sheet__glead">{S.galleryLead}</p>
+          </div>
+          <div class="sheet__grid">
+            {rest.map((g, i) => (
+              <CutFigure
+                lang={lang}
+                photo={g.photo}
+                drawing={g.drawing}
+                altPhoto={g.alt[lang]}
+                altDrawing={drawingAlt(g.alt)[lang]}
+                oldSite={g.oldSite}
+                sizes={gallerySizes}
+                mode="drag"
+                start={0.55}
+                id={`fig-${slug}-${i + 1}`}
+              >
+                <figcaption class="sheet__gcap lbl">
+                  {no}.{i + 1} · {g.alt[lang]}
+                </figcaption>
+              </CutFigure>
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    <nav class="sheet__next" aria-label={S.next}>
+      <a class="sheet__nextlink" href={projectPath(next.slug, lang)}>
+        <span class="lbl">{S.next}</span>
+        <span class="sheet__nextname">{next.name[lang]}</span>
+        <Fragment set:html={arrow} />
+      </a>
+      <div class="sheet__actions">
+        <a class="btn" href={route('quote', lang)}>
+          {S.cta}
+          <Fragment set:html={arrow} />
+        </a>
+        <a class="btn btn--line" href={route('projects', lang)}>{S.all}</a>
+      </div>
+    </nav>
+  </div>
+</Base>
+
+<style>
+  .sheet {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0 var(--frame) clamp(96px, 10vw, 160px);
+  }
+  .sheet__main {
+    display: grid;
+    grid-template-columns: minmax(0, 990px) minmax(300px, 380px);
+    gap: clamp(32px, 4vw, 64px);
+    align-items: start;
+    padding: clamp(32px, 4vw, 56px) calc(var(--gutter) - var(--frame));
+    border: 1px solid var(--hair-2);
+  }
+  .sheet__side {
+    display: grid;
+    gap: 18px;
+    align-content: start;
+  }
+  .sheet__h {
+    color: var(--bone-2);
+  }
+  .sheet__note {
+    color: var(--bone-2);
+    text-transform: none;
+    letter-spacing: 0.02em;
+    line-height: 1.5;
+  }
+  .sheet__diagram {
+    display: grid;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 14px 14px 18px;
+    border: 1px solid var(--hair);
+  }
+  .sheet__diagram figcaption {
+    color: var(--bone-2);
+  }
+  .sheet__cap {
+    color: var(--bone-2);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  .sheet__gallery {
+    padding: clamp(64px, 7vw, 112px) 0 0;
+  }
+  .sheet__ghead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px var(--gutter);
+    align-items: end;
+    padding: 0 calc(var(--gutter) - var(--frame)) clamp(28px, 3vw, 44px);
+  }
+  .sheet__gtitle {
+    font-size: clamp(2rem, 1.2rem + 2.6vw, 3.75rem);
+    font-weight: 600;
+    font-stretch: var(--w-condensed);
+    line-height: 0.95;
+  }
+  .sheet__glead {
+    color: var(--bone-2);
+  }
+  .sheet__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 660px));
+    justify-content: center;
+    gap: clamp(28px, 3vw, 48px) clamp(20px, 2.4vw, 40px);
+  }
+  .sheet__gcap {
+    margin-top: 12px;
+    color: var(--bone-2);
+    text-transform: none;
+    letter-spacing: 0.02em;
+  }
+
+  .sheet__next {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 24px;
+    align-items: end;
+    margin-top: clamp(72px, 8vw, 128px);
+    padding: 28px calc(var(--gutter) - var(--frame)) 0;
+    border-top: 1px solid var(--hair-2);
+  }
+  .sheet__nextlink {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    align-items: center;
+    gap: 10px 20px;
+  }
+  .sheet__nextlink .lbl {
+    grid-column: 1 / -1;
+    color: var(--bone-2);
+  }
+  .sheet__nextname {
+    font-size: clamp(2.5rem, 1.4rem + 4vw, 6rem);
+    font-weight: 620;
+    font-stretch: var(--w-condensed);
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+  }
+  .sheet__nextlink :global(.btn__arr) {
+    width: 40px;
+    height: 22px;
+  }
+  .sheet__nextlink:hover .sheet__nextname {
+    color: var(--spruce);
+  }
+  .sheet__nextlink:hover :global(.btn__arr) {
+    transform: translateX(6px);
+    stroke: var(--laser);
+  }
+  .sheet__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  @media (max-width: 1023px) {
+    .sheet__main {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 899px) {
+    .sheet__ghead {
+      grid-template-columns: 1fr;
+    }
+    .sheet__grid {
+      grid-template-columns: 1fr;
+    }
+    .sheet__next {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 767px) {
+    .sheet {
+      padding: 0 8px 96px;
+    }
+    .sheet__main {
+      padding: 16px 12px 28px;
+    }
+    .sheet__ghead,
+    .sheet__next {
+      padding-left: 8px;
+      padding-right: 8px;
+    }
+  }
+</style>

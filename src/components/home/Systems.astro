@@ -1,0 +1,297 @@
+---
+import { Picture } from 'astro:assets';
+import SystemDiagram from '../SystemDiagram.astro';
+import { t } from '../../i18n';
+import { systems } from '../../data/systems';
+import type { Lang } from '../../lib/format';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const d = t(lang);
+const S = d.systems;
+---
+
+<section class="sec sys" id={d.ids.systems} aria-labelledby="sys-title" data-sys>
+  <div class="wrap">
+    <div class="sec__head">
+      <div>
+        <p class="eyebrow lbl-x"><span class="lbl">03</span>{S.eyebrow}</p>
+        <h2 id="sys-title" class="h2">{S.title}</h2>
+      </div>
+      <p class="lead">{S.lead}</p>
+    </div>
+
+    <!-- Tabs on wide screens, an accordion on phones: one markup, one open panel. -->
+    <div class="sys__list">
+      {
+        systems.map((s, i) => (
+          <div class="sys__item" style={`--i:${i + 1}`}>
+            <h3 class="sys__h">
+              <button
+                class="sys__tab"
+                type="button"
+                id={`sys-tab-${s.key}`}
+                aria-expanded={i === 0 ? 'true' : 'false'}
+                aria-controls={`sys-panel-${s.key}`}
+                data-sys-tab
+              >
+                <span class="lbl">0{i + 1}</span>
+                <span class="sys__name">{s.name[lang]}</span>
+                <span class="sys__chev" aria-hidden="true" />
+              </button>
+            </h3>
+            <div
+              class="sys__panel"
+              id={`sys-panel-${s.key}`}
+              role="region"
+              aria-labelledby={`sys-tab-${s.key}`}
+              hidden={i !== 0}
+              data-sys-panel
+            >
+              <figure class="sys__diagram">
+                <figcaption class="lbl">
+                  {S.section} · {s.name[lang]}
+                </figcaption>
+                <SystemDiagram kind={s.key} lang={lang} title={`${S.section}: ${s.name[lang]}`} />
+              </figure>
+              <div class="sys__copy">
+                <p class="sys__sentence">{s.sentence[lang]}</p>
+                <dl class="tblock sys__specs">
+                  {s.specs.map(([k, v]) => (
+                    <div class="tblock__row">
+                      <dt class="lbl">{k[lang]}</dt>
+                      <dd>{v[lang]}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {s.specsNote && <p class="sys__note lbl">{s.specsNote[lang]}</p>}
+                {s.photo && (
+                  <figure class="sys__photo">
+                    <Picture
+                      src={s.photo.img}
+                      alt={s.photo.alt[lang]}
+                      widths={[480, 720, 960]}
+                      sizes="(min-width: 1024px) 420px, 100vw"
+                      formats={['avif']}
+                      fallbackFormat="webp"
+                      quality={64}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <figcaption class="lbl">{S.photoNote}</figcaption>
+                  </figure>
+                )}
+              </div>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .sys__list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid var(--hair-2);
+  }
+  .sys__item {
+    display: contents;
+  }
+  .sys__h {
+    grid-row: 1;
+    grid-column: var(--i);
+  }
+  .sys__tab {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    width: 100%;
+    min-height: 72px;
+    padding: 18px 16px 16px 0;
+    text-align: left;
+    color: var(--bone-2);
+    border-bottom: 1px solid var(--hair);
+    transition: color 0.25s;
+  }
+  .sys__tab::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--laser);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform 0.45s var(--ease);
+  }
+  .sys__tab:hover {
+    color: var(--bone);
+  }
+  .sys__tab[aria-expanded='true'] {
+    color: var(--bone);
+  }
+  .sys__tab[aria-expanded='true']::after {
+    transform: scaleX(1);
+  }
+  .sys__tab[aria-expanded='true'] .lbl {
+    color: var(--laser);
+  }
+  .sys__name {
+    font-size: clamp(1.5rem, 1rem + 1.4vw, 2.25rem);
+    font-weight: 600;
+    font-stretch: var(--w-condensed);
+    line-height: 1;
+  }
+  .sys__chev {
+    display: none;
+  }
+
+  .sys__panel {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: clamp(32px, 5vw, 96px);
+    padding-top: clamp(40px, 4vw, 64px);
+  }
+  .sys__panel[hidden] {
+    display: none;
+  }
+  .sys__diagram {
+    display: grid;
+    gap: 18px;
+    align-content: start;
+    padding: 20px 24px 28px;
+    border: 1px solid var(--hair);
+    background-image:
+      linear-gradient(var(--hair) 1px, transparent 1px), linear-gradient(90deg, var(--hair) 1px, transparent 1px);
+    background-size: 32px 32px;
+    background-position: -1px -1px;
+  }
+  .sys__diagram figcaption {
+    color: var(--bone-2);
+  }
+  .sys__copy {
+    display: grid;
+    gap: 28px;
+    align-content: start;
+  }
+  .sys__sentence {
+    font-size: var(--fs-lead);
+    line-height: 1.38;
+    max-width: 34ch;
+    text-wrap: pretty;
+  }
+  .sys__note {
+    margin-top: -16px;
+    color: var(--bone-2);
+  }
+  .sys__photo {
+    display: grid;
+    gap: 10px;
+    max-width: 420px;
+  }
+  .sys__photo :global(img) {
+    width: 100%;
+    height: auto;
+    outline: 1px solid var(--hair-2);
+  }
+  .sys__photo figcaption {
+    color: var(--bone-2);
+  }
+
+  @media (max-width: 899px) {
+    .sys__list {
+      display: block;
+    }
+    .sys__item {
+      display: block;
+      border-bottom: 1px solid var(--hair);
+    }
+    .sys__tab {
+      border-bottom: 0;
+      min-height: 64px;
+      padding: 18px 0 16px;
+    }
+    .sys__tab::after {
+      display: none;
+    }
+    .sys__chev {
+      display: block;
+      position: relative;
+      margin-left: auto;
+      width: 14px;
+      height: 14px;
+      align-self: center;
+    }
+    .sys__chev::before,
+    .sys__chev::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 6.5px;
+      height: 1px;
+      background: currentColor;
+      transition: transform 0.35s var(--ease);
+    }
+    .sys__chev::after {
+      transform: rotate(90deg);
+    }
+    .sys__tab[aria-expanded='true'] .sys__chev::after {
+      transform: rotate(0deg);
+    }
+    .sys__panel {
+      grid-template-columns: 1fr;
+      gap: 28px;
+      padding: 4px 0 36px;
+    }
+    .sys__diagram {
+      padding: 14px 12px 18px;
+    }
+  }
+</style>
+
+<script>
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+  const root = document.querySelector<HTMLElement>('[data-sys]');
+  if (root) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-sys-tab]')];
+    const panel = (b: HTMLButtonElement) => document.getElementById(b.getAttribute('aria-controls') ?? '')!;
+    const wide = window.matchMedia('(min-width: 900px)');
+
+    const open = (b: HTMLButtonElement, on: boolean) => {
+      b.setAttribute('aria-expanded', String(on));
+      panel(b).hidden = !on;
+      requestAnimationFrame(() => ScrollTrigger.refresh());
+    };
+
+    tabs.forEach((b, i) => {
+      b.addEventListener('click', () => {
+        const isOpen = b.getAttribute('aria-expanded') === 'true';
+        // Wide: always exactly one open, like tabs. Phone: an accordion that can close.
+        if (isOpen && wide.matches) return;
+        tabs.forEach((o) => o !== b && open(o, false));
+        open(b, !isOpen);
+      });
+      b.addEventListener('keydown', (e) => {
+        if (!wide.matches || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+        const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+        n.focus();
+        n.click();
+      });
+    });
+
+    // Going wide with everything closed: open the first.
+    wide.addEventListener('change', (e) => {
+      if (e.matches && !tabs.some((b) => b.getAttribute('aria-expanded') === 'true')) open(tabs[0], true);
+    });
+  }
+</script>
